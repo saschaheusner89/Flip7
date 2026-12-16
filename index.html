@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<title>Flip 7 · Score v43</title>
+<title>Flip 7 · Score v44</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>
@@ -420,6 +420,8 @@
     -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
     overflow: visible;
   }
+  /* Gleichstand: verschmolzene Stücke mit fließendem Farb-Shader (über der Torte, unter Effekten und Texten) */
+  #pie-liquid { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
   /* Texte (Punkte, Namen, Medaillen) liegen über den Effekten → immer lesbar */
   #pie-text { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; overflow: visible; }
   /* Farbiger Halo hinter der Torte (einmal gezeichnet, dann nur per GPU "geatmet") */
@@ -850,6 +852,107 @@
     color: rgba(255,255,255,.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .bs-col.active .bs-name { color: var(--c); }
+
+  /* ===== Geheime Effekte im Balken (wie in der Torte: Doppeltippen = an/aus, lange drücken = nächster) =====
+     Ebene liegt im Track; gefüllter Teil (bis --rf) hell, leerer Teil gedimmt. */
+  .bfx {
+    position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: inherit;
+    --rf: 0%;
+    -webkit-mask-image: linear-gradient(90deg, #000 var(--rf), rgba(0,0,0,.3) calc(var(--rf) + 2px));
+    mask-image: linear-gradient(90deg, #000 var(--rf), rgba(0,0,0,.3) calc(var(--rf) + 2px));
+    animation: pfxIn .6s var(--ease-out) both; transition: opacity .35s;
+  }
+  .bs-track .bfx {
+    -webkit-mask-image: linear-gradient(0deg, #000 var(--rf), rgba(0,0,0,.3) calc(var(--rf) + 2px));
+    mask-image: linear-gradient(0deg, #000 var(--rf), rgba(0,0,0,.3) calc(var(--rf) + 2px));
+  }
+  .bfx > i { position: absolute; display: block; will-change: transform, opacity; }
+  .bfx-glanz > i:nth-child(1) { inset: 0; background: linear-gradient(180deg, rgba(255,255,255,.4), rgba(255,255,255,.08) 45%, transparent 60%, rgba(255,255,255,.14)); }
+  .bfx-glanz > i:nth-child(2) {
+    inset: 0; background: linear-gradient(110deg, transparent 38%, rgba(255,255,255,.35) 45%, rgba(255,255,255,.8) 50%, rgba(255,255,255,.35) 55%, transparent 62%);
+    animation: bfxSheen 2.4s ease-in-out infinite;
+  }
+  @keyframes bfxSheen { 0% { transform: translateX(-100%); } 60%, 100% { transform: translateX(100%); } }
+  .bs-track .bfx-glanz > i:nth-child(2) { animation-name: bfxSheenY; background: linear-gradient(20deg, transparent 38%, rgba(255,255,255,.35) 45%, rgba(255,255,255,.8) 50%, rgba(255,255,255,.35) 55%, transparent 62%); }
+  @keyframes bfxSheenY { 0% { transform: translateY(100%); } 60%, 100% { transform: translateY(-100%); } }
+  .bfx-candy > i {
+    left: -10px; right: -44px; top: -40px; bottom: -40px;
+    background: repeating-linear-gradient(45deg, var(--cl) 0 9px, transparent 9px 17px, var(--cd) 17px 21px, transparent 21px 24px);
+    animation: pfxStripe 1.4s linear infinite;
+  }
+  .bfx-glitzer > i { inset: -30px; }
+  .bfx-glitzer > i:nth-child(1) {
+    background-image: radial-gradient(circle, #fff 0 1.3px, transparent 2.2px), radial-gradient(circle, var(--cl) 0 1.1px, transparent 1.9px);
+    background-size: 23px 23px, 23px 23px; background-position: 0 0, 11px 13px;
+    animation: pfxTwinkle 1.4s ease-in-out infinite alternate, pfxDrift 7s linear infinite;
+  }
+  .bfx-glitzer > i:nth-child(2) {
+    background-image: radial-gradient(circle, #fff 0 1.1px, transparent 2px);
+    background-size: 31px 31px; background-position: 15px 6px;
+    animation: pfxTwinkle 1.9s ease-in-out .7s infinite alternate-reverse;
+  }
+  /* Sonar: Wellen laufen den Balken entlang */
+  .bfx-sonar > i {
+    inset: 0; transform-origin: left center; opacity: 0;
+    background: linear-gradient(90deg, transparent 0 62%, var(--cl) 86%, rgba(255,255,255,.75) 96%, transparent);
+    animation: bfxSonar 2.7s cubic-bezier(.2, .6, .35, 1) infinite;
+  }
+  .bfx-sonar > i:nth-child(2) { animation-delay: .9s; }
+  .bfx-sonar > i:nth-child(3) { animation-delay: 1.8s; }
+  @keyframes bfxSonar { 0% { transform: scaleX(.05); opacity: 0; } 12% { opacity: .95; } 100% { transform: scaleX(1); opacity: 0; } }
+  .bs-track .bfx-sonar > i { transform-origin: center bottom; animation-name: bfxSonarY; background: linear-gradient(0deg, transparent 0 62%, var(--cl) 86%, rgba(255,255,255,.75) 96%, transparent); }
+  @keyframes bfxSonarY { 0% { transform: scaleY(.05); opacity: 0; } 12% { opacity: .95; } 100% { transform: scaleY(1); opacity: 0; } }
+  /* Neon: nur der Rand leuchtet, ein Lauflicht wandert herum */
+  .bfx-neon > i { inset: 0; border-radius: inherit; }
+  .bfx-neon > i:nth-child(1) { box-shadow: inset 0 0 0 2px var(--cl), inset 0 0 12px var(--cl); animation: pfxNeon 1.3s ease-in-out infinite alternate; }
+  .bfx-neon > i:nth-child(2) {
+    padding: 2px;
+    background: linear-gradient(90deg, transparent 0 42%, rgba(255,255,255,.95) 50%, transparent 58% 100%) 0 0 / 300% 100%;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    animation: bfxRun 1.8s linear infinite;
+  }
+  @keyframes bfxRun { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+  /* Aurora: helle und dunkle Wolken ziehen gegenläufig durch */
+  .bfx-aurora > i { left: -100%; width: 300%; top: -60%; height: 220%; }
+  .bfx-aurora > i:nth-child(1) {
+    background: radial-gradient(ellipse 12% 45% at 12% 50%, var(--cl), transparent), radial-gradient(ellipse 12% 45% at 46% 40%, var(--cl), transparent),
+                radial-gradient(ellipse 12% 45% at 80% 60%, var(--cl), transparent);
+    animation: bfxDrift 9s ease-in-out infinite alternate;
+  }
+  .bfx-aurora > i:nth-child(2) {
+    background: radial-gradient(ellipse 13% 50% at 28% 60%, var(--cd), transparent), radial-gradient(ellipse 13% 50% at 63% 40%, var(--cd), transparent),
+                radial-gradient(ellipse 13% 50% at 95% 50%, var(--cd), transparent);
+    animation: bfxDrift 13s ease-in-out infinite alternate-reverse;
+  }
+  .bfx-aurora > i:nth-child(3) { inset: 0; width: auto; height: auto; background: rgba(255,255,255,.12); animation: pfxNeon 3s ease-in-out infinite alternate; }
+  @keyframes bfxDrift { from { transform: translateX(-22%); } to { transform: translateX(22%); } }
+  .bfx-sieben > i {
+    inset: -44px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Ctext x='13' y='31' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='22' fill='white' fill-opacity='.3' transform='rotate(-12 22 22)'%3E7%3C/text%3E%3C/svg%3E");
+    background-size: 44px 44px;
+    animation: pfxSeven 5s linear infinite;
+  }
+
+  /* ===== Gleichstand im Balken: die Balken verschmelzen zu einem, Farben fließen (WebGL-Shader) =====
+     .bm liegt unter den Zeilen/Säulen; deren eigener Track wird durchsichtig, Namen und Zahlen bleiben. */
+  .bm {
+    position: absolute; z-index: 0; overflow: hidden; pointer-events: none; border-radius: 9px;
+    background: var(--ct);
+    transition: top .6s var(--spring), left .6s var(--spring), width .6s var(--spring), height .6s var(--spring), box-shadow .3s, opacity .35s;
+    animation: bmIn .55s var(--ease-out) both;
+  }
+  .bm.col { border-radius: 6px 6px 3px 3px; }
+  .bm.out { opacity: 0; }
+  @keyframes bmIn { from { opacity: 0; transform: scale(.94); } }
+  .bm-fill { position: absolute; inset: 0; --f: 0%; clip-path: inset(0 calc(100% - var(--f)) 0 0 round 9px); -webkit-clip-path: inset(0 calc(100% - var(--f)) 0 0 round 9px); }
+  .bm.col .bm-fill { clip-path: inset(calc(100% - var(--f)) 0 0 0 round 6px 6px 3px 3px); -webkit-clip-path: inset(calc(100% - var(--f)) 0 0 0 round 6px 6px 3px 3px); }
+  .bm-fill canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  .bm-fill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0) 50%, rgba(0,0,0,.16)); }
+  .bm.col .bm-fill::after { background: linear-gradient(90deg, rgba(255,255,255,.22), rgba(255,255,255,0) 60%, rgba(0,0,0,.14)); }
+  .bm.active { box-shadow: 0 0 0 2px var(--c), 0 0 18px -2px var(--c); }
+  .bc-row.merged .bc-track, .bs-col.merged .bs-track { background: transparent; box-shadow: none !important; }
+  .bc-row.merged .bc-fill, .bs-col.merged .bs-fill, .merged .bfx { opacity: 0 !important; }
 </style>
 <style>
   /* ===== HISTORY PANEL ===== */
@@ -1461,6 +1564,7 @@
     <div id="pie-stage">
       <canvas id="pie-halo"></canvas>
       <svg id="pie-svg" viewBox="0 0 400 400"></svg>
+      <canvas id="pie-liquid" aria-hidden="true"></canvas>
       <div id="pie-fx"></div>
       <svg id="pie-glow" viewBox="0 0 400 400" aria-hidden="true">
         <defs>
@@ -1661,6 +1765,7 @@ function setAnimOff(off) {
   try { localStorage.setItem('flip7_anim_off', off ? '1' : '0'); } catch (e) {}
   document.documentElement.classList.toggle('no-anim', off);
   if (off) { FX.clearSparks(); pieSnapAll(); }
+  else if (state.players.length) drawPie(performance.now());   // Flüssigkeit wieder in Bewegung
 }
 
 // ── Farb-Helfer ───────────────────────────────────────
@@ -2025,7 +2130,9 @@ let prevMedal = [];
 let arrowG = null, arrowPoly = null, centerG = null;
 let pieCTM = null, pieWasActive = false;
 let barEls = [];       // pro Spieler: DOM-Referenzen der Balken (Balkendiagramm bzw. Säulen unter der Eingabe)
-let barKey = '', barGeo = { slot: 0, off: 0 };
+let barKey = '', barGeo = { slot: 0, off: 0, tr: null };
+const barMerge = new Map();   // Gleichstand im Balken: Schlüssel → verschmolzener Balken (.bm)
+let pieLiqFading = false;     // verschmolzenes Tortenstück blendet gerade ein
 
 // ── Darstellung: Torte · Torte sortiert · Torte + Balken · Balkendiagramm (Schalter hinter der Tastatur) ──
 const VIEWS = ['pie', 'sorted', 'pie-bars', 'bars'];
@@ -2372,6 +2479,7 @@ function syncSliceFx() {
     }
   }
   fxEls.length = n;
+  syncBarFx();
 }
 // Ebene aufs Stück zuschneiden und mit ihm bewegen (Auswahl-Pop, Einschläge …)
 function fxPlace(i, s, e, dx, dy, op, rFill) {
@@ -2480,15 +2588,270 @@ pieSvg.addEventListener('contextmenu', e => e.preventDefault());
 // (Die Tortenstücke haben dafür einen eigenen Listener, siehe renderPie.)
 pieSvg.addEventListener('touchend', e => e.preventDefault(), { passive: false });
 
+// ══════════════════════════════════════════════════════
+// GLEICHSTAND: Wer gleich viele Punkte (> 0) hat, verschmilzt.
+// Benachbarte Tortenstücke bzw. Balken werden zu EINEM Stück,
+// dessen Füllung ein WebGL-Shader als wabernde Flüssigkeit aus
+// den Farben aller Beteiligten mischt. Nicht benachbarte Stücke
+// (Torte unsortiert) bekommen jeweils dieselbe Mischung.
+// ══════════════════════════════════════════════════════
+// Gruppen gleicher Punktzahl – Punkte, die noch als Funken fliegen, zählen erst beim Einschlag
+function tieGroups() {
+  const by = new Map();
+  state.players.forEach((p, i) => {
+    if (p.score <= 0 || (inflight[i] || 0) > 1e-6) return;
+    if (!by.has(p.score)) by.set(p.score, []);
+    by.get(p.score).push(i);
+  });
+  return [...by.values()].filter(g => g.length > 1);
+}
+// Zusammenhängende Läufe je Gruppe (nach Platz); Torte: auch über 12 Uhr hinweg
+function tieRuns(posOf, n, cyclic) {
+  const runs = [];
+  for (const g of tieGroups()) {
+    const m = g.slice().sort((a, b) => posOf(a) - posOf(b));
+    const own = [];
+    let cur = [m[0]];
+    for (let k = 1; k < m.length; k++) {
+      if (posOf(m[k]) === posOf(m[k - 1]) + 1) cur.push(m[k]);
+      else { own.push(cur); cur = [m[k]]; }
+    }
+    own.push(cur);
+    if (cyclic && own.length > 1 && posOf(own[0][0]) === 0 && posOf(own[own.length - 1].at(-1)) === n - 1) {
+      own[own.length - 1] = own[own.length - 1].concat(own.shift());
+    }
+    own.forEach(r => runs.push({ g: m, m: r }));
+  }
+  return runs;
+}
+function hashStr(s) { let h = 7; for (let k = 0; k < s.length; k++) h = (h * 31 + s.charCodeAt(k)) % 9973; return h; }
+
+const LIQ = (() => {
+  let cv = null, gl = null, U = null, failed = false;
+  const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const FS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform float u_t, u_scale, u_n;
+uniform vec2 u_seed;
+uniform vec3 u_c0, u_c1, u_c2, u_c3;
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1., 0.)), u.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), u.x), u.y);
+}
+float fbm(vec2 p) {
+  float v = 0., a = .5;
+  mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+  for (int i = 0; i < 4; i++) { v += a * noise(p); p = m * p; a *= .5; }
+  return v;
+}
+// Gewicht der Farbe k auf einem Farbkreis (alle Farben gleich oft, weiche Übergänge)
+float w(float x, float k) { float d = abs(x - k); d = min(d, u_n - d); return k < u_n ? 1. - smoothstep(0., 1., d) : 0.; }
+void main() {
+  vec2 p = gl_FragCoord.xy * u_scale / 95. + u_seed;
+  float t = u_t * .32;
+  vec2 q = vec2(fbm(p + vec2(0., t)), fbm(p + vec2(5.2, 1.3) - vec2(t * .8, 0.)));
+  vec2 r = vec2(fbm(p + 2.7 * q + vec2(1.7, 9.2) + t * .55), fbm(p + 2.7 * q + vec2(8.3, 2.8) - t * .45));
+  float f = fbm(p + 2.5 * r);
+  float x = fract(f * 1.9 + r.x * .9 + q.y * .5) * u_n;
+  float w0 = w(x, 0.), w1 = w(x, 1.), w2 = w(x, 2.), w3 = w(x, 3.);
+  vec3 col = (u_c0 * w0 + u_c1 * w1 + u_c2 * w2 + u_c3 * w3) / max(w0 + w1 + w2 + w3, .001);
+  col *= .82 + .36 * f;                                              // Tiefe: Täler dunkler
+  col = mix(col, col * 1.2 + .1, smoothstep(.58, .86, f) * .55);      // Wellenkämme glänzen
+  float c = abs(sin((r.y * 5. + f * 3.5) * 3.14159 + u_t * 1.3));      // Lichtnetz wie am Pool-Boden
+  col += pow(1. - c, 10.) * .22;
+  gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
+}`;
+  function init() {
+    try {
+      cv = document.createElement('canvas');
+      cv.width = cv.height = 256;
+      gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: true, premultipliedAlpha: false });
+      if (!gl) throw 0;
+      const sh = (type, src) => {
+        const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(s);
+        return s;
+      };
+      const pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
+      gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw gl.getProgramInfoLog(pr);
+      gl.useProgram(pr);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(pr, 'p');
+      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      U = {};
+      ['u_t', 'u_scale', 'u_n', 'u_seed', 'u_c0', 'u_c1', 'u_c2', 'u_c3'].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
+      cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; failed = false; });
+    } catch (e) { gl = null; failed = true; }
+  }
+  const rgb = hex => { const c = hexToRgb(hex); return [c.r / 255, c.g / 255, c.b / 255]; };
+  // Flüssigkeit in w×h Pixeln malen (scale = CSS-px pro Pixel, damit das Muster überall gleich groß wirkt)
+  // und in den Ziel-Kontext zeichnen (dx,dy,dw,dh). Ohne WebGL: einfacher Farbverlauf.
+  function paint(ctx, w, h, scale, colors, seed, t, dx, dy, dw, dh) {
+    w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+    if (!gl && !failed) init();
+    if (!gl) {
+      const g = ctx.createLinearGradient(dx, dy, dx + dw, dy + dh);
+      colors.forEach((c, k) => g.addColorStop(colors.length > 1 ? k / (colors.length - 1) : 0, c));
+      ctx.fillStyle = g; ctx.fillRect(dx, dy, dw, dh);
+      return;
+    }
+    if (cv.width < w || cv.height < h) {
+      cv.width = Math.min(2048, Math.max(cv.width, Math.ceil(w / 64) * 64));
+      cv.height = Math.min(2048, Math.max(cv.height, Math.ceil(h / 64) * 64));
+      w = Math.min(w, cv.width); h = Math.min(h, cv.height);
+    }
+    gl.viewport(0, 0, w, h);
+    const cs = colors.slice(0, 4);
+    gl.uniform1f(U.u_t, t); gl.uniform1f(U.u_scale, scale); gl.uniform1f(U.u_n, cs.length);
+    gl.uniform2f(U.u_seed, (seed % 97) * 0.37, (seed % 89) * 0.29);
+    for (let k = 0; k < 4; k++) gl.uniform3fv(U['u_c' + k], rgb(cs[k] || cs[0]));
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    ctx.drawImage(cv, 0, cv.height - h, w, h, dx, dy, dw, dh);
+  }
+
+  // ── Torte: alle verschmolzenen Stücke auf #pie-liquid ──
+  const pc = $('pie-liquid');
+  let pctx = null, pieDirty = false, shadeGrad = null;
+  let segs = [];
+  function paintPie(t) {
+    const S = pieScale * 400;
+    if (!S) return;
+    if (!segs.length) {
+      if (pieDirty && pctx) { pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.clearRect(0, 0, pc.width, pc.height); }
+      pieDirty = false;
+      return;
+    }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const px = Math.round(S * dpr);
+    if (pc.width !== px || pc.height !== px) { pc.width = pc.height = px; }
+    if (!pctx) pctx = pc.getContext('2d');
+    if (!shadeGrad) {
+      shadeGrad = pctx.createRadialGradient(CX, CY, 0, CX, CY, R_OUT);
+      shadeGrad.addColorStop(0.3, 'rgba(0,0,0,.38)'); shadeGrad.addColorStop(0.75, 'rgba(0,0,0,.06)'); shadeGrad.addColorStop(1, 'rgba(255,255,255,.16)');
+    }
+    const k = px / 400, L = Math.round(px * 0.5);   // Shader in halber Auflösung – ist eh weich
+    pctx.setTransform(1, 0, 0, 1, 0, 0);
+    pctx.clearRect(0, 0, px, px);
+    pctx.setTransform(k, 0, 0, k, 0, 0);
+    pieDirty = true;
+    for (const G of segs) {
+      if (G.alpha <= 0.01 || !G.fill) continue;
+      pctx.save();
+      pctx.translate(G.dx, G.dy);
+      pctx.globalAlpha = G.alpha * G.op;
+      pctx.clip(new Path2D(G.fill));
+      paint(pctx, L, L, S / L, G.colors, G.seed, t, 0, 0, 400, 400);
+      pctx.fillStyle = shadeGrad; pctx.fillRect(0, 0, 400, 400);
+      pctx.restore();
+      if (G.edge) {
+        pctx.save();
+        pctx.translate(G.dx, G.dy);
+        pctx.globalAlpha = G.alpha * (G.active ? 0.8 : 0.55);
+        pctx.strokeStyle = '#fff'; pctx.lineWidth = 1.6; pctx.lineCap = 'round';
+        pctx.stroke(new Path2D(G.edge));
+        pctx.restore();
+      }
+    }
+  }
+  // ── Balken: je verschmolzenem Balken ein eigenes Canvas ──
+  function paintBars(t) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2) * 0.6;
+    barMerge.forEach(M => {
+      if (!M.w || !M.h) return;
+      const w = Math.max(1, Math.round(M.w * dpr)), h = Math.max(1, Math.round(M.h * dpr));
+      if (M.cv.width !== w || M.cv.height !== h) { M.cv.width = w; M.cv.height = h; }
+      paint(M.ctx, w, h, 1 / dpr, M.colors, M.seed, t, 0, 0, w, h);
+    });
+  }
+  const T = now => ANIM.on ? now / 1000 : 4.2;
+  function paintAll(now) { paintPie(T(now)); paintBars(T(now)); }
+
+  // Eigene Schleife (~30 Bilder/s), solange etwas verschmolzen ist – der FX-Loop darf schlafen
+  let raf = 0, last = 0, urgent = false;
+  const wanted = () => ANIM.on && document.body.dataset.screen === 'game' && (segs.length > 0 || barMerge.size > 0);
+  function frame(now) {
+    raf = 0;
+    if (!wanted()) return;
+    if (urgent || now - last >= 31) { last = now; urgent = false; paintAll(now); }
+    raf = requestAnimationFrame(frame);
+  }
+  function wake() { if (!raf && wanted()) raf = requestAnimationFrame(frame); }
+  return {
+    setPie(s) {
+      segs = s;
+      if (!ANIM.on || !s.length) paintPie(T(performance.now()));
+      else { urgent = true; wake(); }
+    },
+    barsChanged() {
+      if (!ANIM.on) paintBars(T(0));
+      else { urgent = true; wake(); }
+    },
+    wake,
+  };
+})();
+const liqSeen = new Map();   // Schlüssel → Zeitpunkt, ab dem das verschmolzene Stück sichtbar ist (Einblenden)
+
 // ── Pro Frame: Geometrie aus dem Animationszustand ────
 function drawPie(now) {
   drawBars(now);
   drawChip();
   const n = state.players.length;
-  if (!n || !sliceEls.length) return;
+  if (!n || !sliceEls.length) { LIQ.setPie([]); return; }
   const anim = ANIM.on;
   const MAX = MAX_SCORE();
   const textR = R_IN + (R_OUT - R_IN) * 0.5;
+  // Versatz eines Stücks (Auswahl-Pop, Einschlag-Rückstoß, Kopfschütteln) entlang seiner Mitte
+  const offset = (mid, pop, kick, shake) => {
+    const rad = (mid - 90) * Math.PI / 180;
+    const push = 6 * pop + (anim ? kick * 0.12 : 0);
+    let dx = Math.cos(rad) * push, dy = Math.sin(rad) * push;
+    if (anim && shake > 0) {
+      const j = Math.sin(now * 0.075) * 5 * shake;
+      dx += -Math.sin(rad) * j; dy += Math.cos(rad) * j;
+    }
+    return { dx, dy };
+  };
+
+  // Gleichstand → verschmolzene Stücke (nicht während Einflug/Umsortieren)
+  const segs = [], segOf = [];
+  if (!(anim && (pieIntro || layoutAnim))) {
+    for (const R of tieRuns(slicePos, n, true)) {
+      const m = R.m, A = sliceAngles(m[0], now), B = sliceAngles(m[m.length - 1], now);
+      let s = A.s, e = B.e;
+      while (e <= s) e += 360;
+      const key = m.join(',') + '/' + R.g.join(',');
+      if (!liqSeen.has(key)) liqSeen.set(key, now);
+      const as = m.map(i => pieAnim[i]).filter(Boolean);
+      if (as.length !== m.length) continue;
+      const pop = anim ? Math.max(...as.map(a => a.pop)) : (m.includes(activeIdx) ? 1 : 0);
+      const kick = as.reduce((t, a) => t + a.kick, 0) / as.length;
+      const shake = Math.max(...as.map(a => a.shake));
+      const fillV = anim ? as.reduce((t, a) => t + a.fill, 0) / as.length : state.players[m[0]].score;
+      const wave = anim ? Math.max(...as.map(a => a.wave)) : 0;
+      const d = clamp(fillV / MAX, 0, 1) > 0.002 ? fillShape(s, e, fillRadius(fillV), wave, as[0].phase) : { fill: '', edge: '' };
+      // Farben: erst die eigenen (in Platzreihenfolge), dann die übrigen der Gruppe
+      const order = m.concat(R.g.filter(i => !m.includes(i)));
+      const colors = order.map(i => state.players[i].color);
+      const G = { m, s, e, key, ...offset((s + e) / 2, pop, kick, shake), fill: d.fill, edge: d.edge, colors,
+        seed: hashStr(key), op: 1, active: m.includes(activeIdx),
+        alpha: anim ? clamp((now - liqSeen.get(key)) / 450, 0, 1) : 1,
+        tc: colors.slice(0, m.length).reduce((c, x, k) => mixHex(c, x, 1 / (k + 1))) };
+      segs.push(G);
+      m.forEach(i => { segOf[i] = G; });
+    }
+  }
+  for (const k of liqSeen.keys()) if (!segs.some(G => G.key === k)) liqSeen.delete(k);
+  pieLiqFading = segs.some(G => G.alpha < 1);
+
   for (let i = 0; i < n; i++) {
     const E = sliceEls[i], a = pieAnim[i], p = state.players[i];
     if (!E || !a) continue;
@@ -2497,14 +2860,9 @@ function drawPie(now) {
     const num = anim ? a.num : p.score;
     const fillV = anim ? a.fill : p.score;
     const pop = anim ? a.pop : (i === activeIdx ? 1 : 0);
+    const S = segOf[i];
 
-    const rad = (mid - 90) * Math.PI / 180;
-    const push = 6 * pop + (anim ? a.kick * 0.12 : 0);
-    let dx = Math.cos(rad) * push, dy = Math.sin(rad) * push;
-    if (anim && a.shake > 0) {
-      const j = Math.sin(now * 0.075) * 5 * a.shake;
-      dx += -Math.sin(rad) * j; dy += Math.cos(rad) * j;
-    }
+    const { dx, dy } = S || offset(mid, pop, a.kick, a.shake);
     a.dx = dx; a.dy = dy;
     let tf = `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`;
     const ratio = clamp(fillV / MAX, 0, 1);
@@ -2520,16 +2878,21 @@ function drawPie(now) {
     setAttr(E.g, 'opacity', op < 1 ? op.toFixed(3) : '1');
     setAttr(E.tw, 'transform', tf);
     setAttr(E.tw, 'opacity', op < 1 ? op.toFixed(3) : '1');
-    fxPlace(i, s, e, dx, dy, landed ? op : 0, ratio > 0.002 ? fillRadius(fillV) : R_IN);   // Effekt erst nach dem Einflug zeigen
+    // Effekt erst nach dem Einflug zeigen; im verschmolzenen Stück übernimmt die Flüssigkeit
+    fxPlace(i, s, e, dx, dy, landed ? op * (S ? 1 - S.alpha : 1) : 0, ratio > 0.002 ? fillRadius(fillV) : R_IN);
 
-    const key = s.toFixed(2) + '|' + e.toFixed(2);
-    if (E.key !== key) { E.key = key; E.track.setAttribute('d', arc(s, e, R_OUT, R_IN)); }
+    // Track: im verschmolzenen Stück zeichnet nur das erste Stück den gemeinsamen Hintergrund (ohne Lücken)
+    const merged = S && S.m.length > 1;
+    const key = merged ? (S.m[0] === i ? 'M' + S.s.toFixed(2) + '|' + S.e.toFixed(2) : 'M-') : s.toFixed(2) + '|' + e.toFixed(2);
+    if (E.key !== key) { E.key = key; E.track.setAttribute('d', key === 'M-' ? '' : merged ? arc(S.s, S.e, R_OUT, R_IN) : arc(s, e, R_OUT, R_IN)); }
     const neg = num < 0;
     const fl = anim ? a.flash : 0;
-    setAttr(E.track, 'fill', (neg || fl > 0.05) ? '#ff4040' : p.color);
-    setAttr(E.track, 'opacity', neg ? '0.38' : fl > 0.05 ? (0.15 + 0.45 * fl).toFixed(3) : '0.15');
+    setAttr(E.track, 'fill', (neg || fl > 0.05) ? '#ff4040' : merged ? S.tc : p.color);
+    setAttr(E.track, 'opacity', neg ? '0.38' : fl > 0.05 ? (0.15 + 0.45 * fl).toFixed(3) : merged ? '0.2' : '0.15');
 
-    if (ratio > 0.002) {
+    if (S && S.alpha >= 1) {           // Flüssigkeit deckt alles ab → eigene Füllung weg
+      setAttr(E.fill, 'd', ''); setAttr(E.shade, 'd', ''); setAttr(E.edge, 'd', '');
+    } else if (ratio > 0.002) {
       const d = fillShape(s, e, fillRadius(fillV), anim ? a.wave : 0, a.phase);
       setAttr(E.fill, 'd', d.fill); setAttr(E.shade, 'd', d.fill); setAttr(E.edge, 'd', d.edge);
     } else {
@@ -2547,9 +2910,11 @@ function drawPie(now) {
     setAttr(E.score, 'fill', num < 0 ? '#ff6b6b' : '#fff');
   }
 
-  // Glühender Rahmen ums aktive Stück (eigene Ebene → "atmet" per GPU)
+  LIQ.setPie(segs);
+
+  // Glühender Rahmen ums aktive Stück (eigene Ebene → "atmet" per GPU); verschmolzen: ums ganze Stück
   if (activeIdx !== null && sliceEls[activeIdx] && pieAnim[activeIdx]) {
-    const { s, e } = sliceAngles(activeIdx, now);
+    const { s, e } = segOf[activeIdx] || sliceAngles(activeIdx, now);
     const a = pieAnim[activeIdx];
     setAttr(glowPath, 'd', arc(s, e, R_OUT + 1.5, R_IN - 1.5));
     setAttr(glowG, 'transform', `translate(${a.dx.toFixed(2)} ${a.dy.toFixed(2)})`);
@@ -2608,6 +2973,7 @@ function pieStep(dt, now) {
   if (layoutAnim) { if (now - layoutAnim.t0 >= layoutAnim.dur) { layoutAnim = null; updateHalo(true); } active = true; }
   if (pieIntro) { if (now - pieIntro.t0 > 700 + n * 45) pieIntro = null; active = true; }
   if (centerFlipT0 >= 0) { if (now - centerFlipT0 > 540) centerFlipT0 = -1; active = true; }
+  if (pieLiqFading) active = true;
   if (active || pieWasActive) drawPie(now);
   pieWasActive = active;
   return active;
@@ -2762,9 +3128,11 @@ function renderBars() {
   const key = host ? VIEW.mode + '|' + state.players.map(p => p.name + p.color).join('|') : '';
   if (key !== barKey) {
     barKey = key;
-    $('bar-chart').querySelectorAll('.bc-row').forEach(el => el.remove());
+    $('bar-chart').querySelectorAll('.bc-row, .bm').forEach(el => el.remove());
     $('bar-strip-in').innerHTML = '';
     barEls = [];
+    barMerge.clear();
+    barGeo.tr = null;
     if (!host) return;
     barEls = state.players.map((p, i) => {
       const el = document.createElement('div');
@@ -2775,8 +3143,9 @@ function renderBars() {
         ? `<span class="bc-start"></span><span class="bc-track"><span class="bc-fill"></span><span class="bc-name">${esc(p.name)}</span></span><span class="bc-val"></span><span class="bc-medal"></span>`
         : `<span class="bs-val"></span><span class="bs-track"><span class="bs-fill"></span></span><span class="bs-name">${esc(p.name)}</span>`;
       const q = c => el.querySelector('.' + (rows ? 'bc-' : 'bs-') + c);
-      return { el, rows, track: q('track'), fill: q('fill'), val: q('val'), medal: rows ? q('medal') : null, pos: -1, medalTxt: '' };
+      return { el, rows, track: q('track'), fill: q('fill'), name: rows ? q('name') : null, val: q('val'), medal: rows ? q('medal') : null, pos: -1, medalTxt: '', fx: null };
     });
+    syncBarFx();
     layoutBars();   // Plätze vor dem Einhängen setzen → nichts rutscht von oben herein
     if (ANIM.on) barEls.forEach(B => { B.el.classList.add('enter'); B.el.style.setProperty('--d', (B.pos * 0.045).toFixed(3) + 's'); });
     barEls.forEach(B => host.appendChild(B.el));
@@ -2795,7 +3164,7 @@ function layoutBars() {
   const rows = VIEW.mode === 'bars', n = barEls.length;
   const size = rows ? host.clientHeight : host.clientWidth;
   const slot = Math.max(1, Math.min(size / n, rows ? 58 : 72));
-  barGeo = { slot, off: (size - slot * n) / 2 };
+  barGeo = { slot, off: (size - slot * n) / 2, tr: null };
   host.style.setProperty('--slot', slot.toFixed(2) + 'px');
   const pos = rankPositions();
   barEls.forEach((B, i) => placeBar(B, pos[i]));
@@ -2840,24 +3209,109 @@ function drawBars(now) {
     const ps = anim ? a.pulse * 0.3 : 0;
     const vs = ps > 0.005 ? `scale(${(1 + ps).toFixed(3)})` : '';
     if (B.vs !== vs) { B.vs = vs; B.val.style.transform = vs; }
+    if (B.fx && B.fx.rf !== r) { B.fx.rf = r; B.fx.el.style.setProperty('--rf', r); }
+  });
+  drawBarMerge(pos);
+}
+// Gleichstand: nebeneinanderliegende Balken mit gleicher Punktzahl → ein gemeinsamer Balken mit Flüssigkeit
+function trackBox() {
+  if (barGeo.tr) return barGeo.tr;
+  const B = barEls[0];
+  if (!B || !B.track.offsetWidth) return null;
+  return (barGeo.tr = { l: B.track.offsetLeft, t: B.track.offsetTop, w: B.track.offsetWidth, h: B.track.offsetHeight });
+}
+function drawBarMerge(pos) {
+  const host = barHost();
+  const rows = VIEW.mode === 'bars', n = state.players.length;
+  const tr = host ? trackBox() : null;
+  const runs = tr ? tieRuns(i => pos[i], n, false).filter(R => R.m.length > 1) : [];
+  const keep = new Set(), inMerge = new Set();
+  let changed = false;
+  for (const R of runs) {
+    const m = R.m, key = VIEW.mode + ':' + m.join(',');
+    keep.add(key);
+    m.forEach(i => inMerge.add(i));
+    let M = barMerge.get(key);
+    if (!M) {
+      const el = document.createElement('div');
+      el.className = 'bm' + (rows ? '' : ' col');
+      el.innerHTML = '<div class="bm-fill"><canvas></canvas></div>';
+      const cv = el.querySelector('canvas');
+      M = { el, fillEl: el.firstChild, cv, ctx: cv.getContext('2d'), m, seed: hashStr(key), colors: m.map(i => state.players[i].color) };
+      const mix = M.colors.reduce((c, x, k) => mixHex(c, x, 1 / (k + 1)));
+      el.style.setProperty('--ct', rgba(mix, 0.18));
+      host.prepend(el);
+      barMerge.set(key, M);
+    }
+    changed = true;
+    const k = m.length, p0 = pos[m[0]], { slot, off } = barGeo;
+    const g = rows ? { l: tr.l, t: off + p0 * slot + tr.t, w: tr.w, h: (k - 1) * slot + tr.h }
+                   : { l: off + p0 * slot + tr.l, t: tr.t, w: (k - 1) * slot + tr.w, h: tr.h };
+    const css = `left:${g.l.toFixed(1)}px;top:${g.t.toFixed(1)}px;width:${g.w.toFixed(1)}px;height:${g.h.toFixed(1)}px`;
+    if (M.css !== css) { M.css = css; M.w = g.w; M.h = g.h; Object.assign(M.el.style, { left: g.l.toFixed(1) + 'px', top: g.t.toFixed(1) + 'px', width: g.w.toFixed(1) + 'px', height: g.h.toFixed(1) + 'px' }); }
+    const fv = m.reduce((t, i) => t + (ANIM.on && pieAnim[i] ? pieAnim[i].fill : state.players[i].score), 0) / k;
+    const f = (clamp(fv / MAX_SCORE(), 0, 1) * 100).toFixed(2) + '%';
+    if (M.f !== f) { M.f = f; M.fillEl.style.setProperty('--f', f); }
+    const act = m.includes(activeIdx);
+    if (M.act !== act) { M.act = act; M.el.classList.toggle('active', act); M.el.style.setProperty('--c', state.players[act ? activeIdx : m[0]].color); }
+  }
+  barMerge.forEach((M, key) => {
+    if (keep.has(key)) return;
+    barMerge.delete(key);
+    M.el.classList.add('out');
+    setTimeout(() => M.el.remove(), 400);
+  });
+  barEls.forEach((B, i) => {
+    const mg = inMerge.has(i);
+    if (B.mg !== mg) { B.mg = mg; B.el.classList.toggle('merged', mg); }
+  });
+  if (changed) LIQ.barsChanged();
+}
+// Geheime Effekte auch im Balken (gleiche Einstellung pro Name wie in der Torte)
+function syncBarFx() {
+  barEls.forEach((B, i) => {
+    const p = state.players[i];
+    const want = p ? getSliceFx(p) : null;
+    if (B.fx && (B.fx.id !== want || B.fx.color !== p.color)) { B.fx.el.remove(); B.fx = null; }
+    if (!want || B.fx) return;
+    const def = SLICE_FX.find(f => f.id === want);
+    const el = document.createElement('span');
+    el.className = 'bfx bfx-' + def.id;
+    el.style.cssText = `--cl:${rgba(mixHex(p.color, '#ffffff', 0.45), 0.55)};--cd:${rgba(mixHex(p.color, '#000000', 0.4), 0.4)}`;
+    el.innerHTML = '<i></i>'.repeat(def.kids);
+    B.track.insertBefore(el, B.name || null);
+    B.fx = { el, id: want, color: p.color, rf: '' };
   });
 }
 // Antippen = Spieler:in wählen. Balkendiagramm: der Pfeil-Streifen links legt die Startspieler:in fest
 // (Tipp auf den Pfeil reicht ihn weiter – wie die Mitte der Torte).
+// Wie in der Torte: Doppeltippen = Effekt an/aus · lange drücken = nächster Effekt.
 function barTaps(host) {
-  let down = null;
+  let down = null, timer = null, lastTap = { i: -1, t: 0 };
   host.addEventListener('pointerdown', e => {
     if (e.button > 0) return;
     const el = e.target.closest('[data-i]');
-    down = el ? { i: +el.dataset.i, x: e.clientX, y: e.clientY, id: e.pointerId, start: !!e.target.closest('.bc-start') } : null;
+    down = el ? { i: +el.dataset.i, x: e.clientX, y: e.clientY, id: e.pointerId, start: !!e.target.closest('.bc-start'), long: false } : null;
+    clearTimeout(timer);
+    if (down && !down.start) {
+      const d = down;
+      timer = setTimeout(() => { if (down === d && state.players[d.i]) { d.long = true; cycleSliceFx(d.i); } }, 550);
+    }
   });
+  host.addEventListener('pointermove', e => {
+    if (down && e.pointerId === down.id && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 24) { clearTimeout(timer); down = null; }
+  });
+  host.addEventListener('contextmenu', e => e.preventDefault());
   const up = e => {
+    clearTimeout(timer);
     const d = down;
     down = null;
-    if (!d || e.type === 'pointercancel' || e.pointerId !== d.id || !state.players[d.i] ||
+    if (!d || d.long || e.type === 'pointercancel' || e.pointerId !== d.id || !state.players[d.i] ||
         Math.hypot(e.clientX - d.x, e.clientY - d.y) > 24) return;
-    if (!d.start) selectPlayer(d.i);
-    else setStartPlayer(d.i === startPlayerIdx ? (d.i + 1) % state.players.length : d.i);
+    if (d.start) { setStartPlayer(d.i === startPlayerIdx ? (d.i + 1) % state.players.length : d.i); return; }
+    const now = performance.now();
+    if (lastTap.i === d.i && now - lastTap.t < 350) { lastTap = { i: -1, t: 0 }; toggleSliceFx(d.i); }
+    else { lastTap = { i: d.i, t: now }; selectPlayer(d.i); }
   };
   host.addEventListener('pointerup', up);
   host.addEventListener('pointercancel', up);
