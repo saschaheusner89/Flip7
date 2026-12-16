@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<title>Flip 7 · Score v44</title>
+<title>Flip 7 · Score v45</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>
@@ -2287,11 +2287,17 @@ function sparkTarget(i, frac) {
 }
 
 // ── Medaillen & 😭 (Torte und Balken) ──────────────────
-// Medaillen: Top-3-Punktestände (nur > 0), Gleichstand teilt sich die Medaille.
-// Rein kosmetisch – die echte Medaillen-Statistik vergibt openSiegerehrung().
+// Medaillen wie im Sport (Platzierung „1-2-2-4“): Gleichstand teilt sich den Platz, die folgenden
+// Plätze entfallen – zwei Mal Silber → kein Bronze, zwei Mal Gold → kein Silber. Nur Punkte > 0.
+// Rein kosmetisch – die echte Medaillen-Statistik vergibt openSiegerehrung() nach derselben Regel.
 const MEDAL_EMOJI = ['🥇', '🥈', '🥉'];
-function topScores() {
-  return [...new Set(state.players.map(p => p.score).filter(s => s > 0))].sort((a, b) => b - a).slice(0, 3);
+// Platz (0 = erster) = Anzahl der echt Besseren
+const sportPlace = (v, all) => all.reduce((n, w) => n + (w > v ? 1 : 0), 0);
+// Medaille (0 Gold, 1 Silber, 2 Bronze) oder -1
+function medalIdx(v, all) {
+  if (!(v > 0)) return -1;
+  const r = sportPlace(v, all);
+  return r < 3 ? r : -1;
 }
 // 😭 erscheint wenn: dieser Spieler hat 0 Punkte UND alle anderen haben ≥50% des Ziels
 function isCrying(i) {
@@ -2329,7 +2335,7 @@ function renderPie() {
   }
   const maxScore = Math.max(...state.players.map(p => p.score));
   const hasWinner = maxScore > 0;
-  const tops = topScores();
+  const allScores = state.players.map(p => p.score);
 
   const defs = svgEl('defs');
   const f = svgEl('filter', { id: 'glow', x: '-25%', y: '-25%', width: '150%', height: '150%' });
@@ -2376,7 +2382,7 @@ function renderPie() {
     nt.textContent = p.name.toUpperCase().slice(0, 10);
     tg.append(st, nt);
 
-    const medalRank = tops.indexOf(p.score);
+    const medalRank = medalIdx(p.score, allScores);
     if (medalRank >= 0) {
       const medalSize = n<=3?22 : n<=4?18 : n<=5?15 : n<=8?13 : n<=12?10 : 8;
       const mg = svgEl('g', { transform: `translate(0,${gap * 2.2})` });
@@ -3180,13 +3186,12 @@ function drawBars(now) {
   const pos = rankPositions();
   // Medaillen wie in der Torte, aber erst wenn die Funken eingeschlagen sind (zusammen mit dem Platzwechsel)
   const shown = shownScores();
-  const tops = [...new Set(shown.filter(s => s > 0))].sort((a, b) => b - a).slice(0, 3);
   barEls.forEach((B, i) => {
     const a = pieAnim[i], p = state.players[i];
     if (!a || !p) return;
     if (B.pos !== pos[i]) placeBar(B, pos[i]);   // Platzwechsel gleitet per CSS-Übergang
     if (B.medal) {
-      const rank = tops.indexOf(shown[i]);
+      const rank = medalIdx(shown[i], shown);
       const m = rank >= 0 ? MEDAL_EMOJI[rank] : isCrying(i) ? '😭' : '';
       if (B.medalTxt !== m) {
         B.medalTxt = m;
@@ -4232,10 +4237,11 @@ function openSiegerehrung() {
 
   const medals = ['gold', 'silver', 'bronze'];
   const awarded = [];
-  // Bei Gleichstand gleiche Medaille, aber max. 3 verschiedene Ränge
-  let lastScore = null, rank = -1;
+  // Wie im Sport: Gleichstand = gleicher Platz, die folgenden Plätze entfallen
+  // (2× Gold → kein Silber; 2× Silber → kein Bronze)
+  const allScores = ranked.map(p => p.score);
   ranked.forEach(p => {
-    if (p.score !== lastScore) { rank++; lastScore = p.score; }
+    const rank = sportPlace(p.score, allScores);
     if (rank < 3) {
       addMedal(p.name, medals[rank]);
       awarded.push({ ...p, medal: medals[rank], rank });
@@ -4815,7 +4821,9 @@ function renderStatsPodium(players, A) {
     else groups.push([p]);
   });
   if (!groups.length) { el.innerHTML = '<div class="empty-stats">Noch keine Medaillen im Zeitraum</div>'; return; }
-  const top3 = groups.slice(0, 3);
+  // Wie im Sport: Platz = 1 + Anzahl der Besseren → geteilter Platz lässt die folgenden entfallen
+  const top3 = [];
+  groups.reduce((place, g) => { if (place < 3) top3[place] = g; return place + g.length; }, 0);
   // Reihenfolge: Silber-Gold-Bronze (Silber links, Gold Mitte, Bronze rechts)
   const cfg = [
     { type: 'silver', emoji: '🥈', cls: 'ss', lbl: '2.', d: 0.3 },
