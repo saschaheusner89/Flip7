@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<title>Flip 7 · Score v45</title>
+<title>Flip 7 · Score v46</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>
@@ -23,6 +23,10 @@
     var _ao = localStorage.getItem('flip7_anim_off');
     if (_ao === null) _ao = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? '1' : '0';
     if (_ao === '1') document.documentElement.classList.add('no-anim');
+    if (localStorage.getItem('flip7_theme') === 'pastel') {
+      document.documentElement.classList.add('pastel');
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f7f1f8');
+    }
   } catch (e) {}
   // iPhone/iPad: eigener Ziffernblock statt iOS-Tastatur, Vollbild bis in die Ecken (Kamera-Insel, Home-Balken).
   // Nur auf iOS – Android (App und Browser) bleibt unverändert.
@@ -720,6 +724,99 @@
   .vbtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .vbtn.active { color: #fff; font-weight: 700; }
   .vbtn:active svg { transform: scale(.88); }
+
+  /* Farbmodus: Neon | Pastell (gleich unter „Darstellung“, ebenfalls hinter der Tastatur) */
+  .tseg {
+    position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; margin-top: 0.45rem;
+    background: rgba(26,25,40,.72); border: 1px solid var(--border); border-radius: 14px;
+  }
+  .tseg-ind {
+    position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 2);
+    border-radius: 10px; background: linear-gradient(135deg, #ff8a4d, var(--accent));
+    box-shadow: 0 4px 14px -4px rgba(255,107,53,.8);
+    transform: translateX(calc(var(--k, 0) * 100%));
+    transition: transform .45s var(--spring), background .6s, box-shadow .6s;
+  }
+  .tbtn {
+    position: relative; z-index: 1; min-width: 0; background: none; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0.45rem 0.3rem;
+    color: var(--muted); font-family: 'DM Mono', monospace; font-size: 0.62rem; line-height: 1.15;
+    transition: color .25s;
+  }
+  .tbtn.active { color: #fff; font-weight: 700; }
+  .tbtn .dots { display: flex; gap: 3px; }
+  .tbtn .dots i { width: 9px; height: 9px; border-radius: 50%; display: block; background: var(--d); }
+  .tbtn[data-theme="neon"] .dots i { box-shadow: 0 0 6px var(--d); }
+  .tbtn[data-theme="pastel"] .dots i { box-shadow: inset 0 -1px 0 rgba(0,0,0,.08); }
+  .tbtn:active .dots { transform: scale(.85); }
+
+  /* Weicher Übergang beim Umschalten */
+  html.theming, html.theming body, html.theming #game, html.theming .top-bar, html.theming #input-bar,
+  html.theming .icon-btn, html.theming .lg-card, html.theming .vseg, html.theming .tseg, html.theming .auto-start,
+  html.theming #delta-input, html.theming #sub-btn, html.theming #active-chip, html.theming #bar-strip,
+  html.theming .setup-card, html.theming .blob, html.theming #numpad, html.theming .np-key {
+    transition: background .6s ease, background-color .6s ease, color .6s ease, border-color .6s ease, box-shadow .6s ease, opacity .6s ease !important;
+  }
+
+  /* =====================================================================
+     PASTELLMODUS – genauso verspielt, nur hell und weich (wie in der Haushalt-App)
+     ===================================================================== */
+  html.pastel {
+    --bg: #f7f1f8; --bg-2: #f1e9f5; --surface: #ffffff; --surface-2: #f4edf8;
+    --border: #e9def0; --border-hi: #d7c8e2;
+    --accent: #ff9478; --accent-2: #f5896a;
+    --text: #3d3551; --muted: #9b90ad; --good: #4fb3a6; --bad: #e86a86;
+  }
+  html.pastel .blob.b1 { opacity: .3; }
+  html.pastel .blob.b2 { opacity: .55; background: radial-gradient(circle, #d6c8ff 0%, transparent 62%); }
+  html.pastel .blob.b3 { opacity: .5;  background: radial-gradient(circle, #b8f0e2 0%, transparent 62%); }
+  html.pastel .ripple-dot { background: rgba(255,255,255,.8); }
+  html.pastel .fcard { border-color: rgba(61,53,81,.12); background: linear-gradient(155deg, rgba(255,255,255,.85), rgba(255,255,255,.35)); }
+  html.pastel .logo .seven, html.pastel .game-title .s7 {
+    background: linear-gradient(145deg, #ffbfa3, #ff9a85 55%, #f88aa6);
+    box-shadow: 0 8px 20px -6px rgba(248,138,150,.6), inset 0 1px 0 rgba(255,255,255,.6);
+  }
+  html.pastel .game-title .s7 { box-shadow: 0 3px 10px -3px rgba(248,138,150,.7); }
+  html.pastel .setup-card { background: linear-gradient(180deg, #ffffff, #fbf7fd); box-shadow: 0 24px 50px -26px rgba(110,80,140,.5); }
+  html.pastel .name-row.is-dragging { filter: drop-shadow(0 10px 18px rgba(110,80,140,.35)); }
+  html.pastel .switch::after { box-shadow: 0 2px 6px rgba(90,70,120,.3); }
+  html.pastel .start-btn, html.pastel .btn-confirm {
+    background: linear-gradient(135deg, #ffb194, #ff9479 50%, #f68aa8);
+    box-shadow: 0 12px 28px -12px rgba(246,138,168,.9); text-shadow: 0 1px 2px rgba(180,80,90,.25);
+  }
+  html.pastel #game { background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.2)); }
+  html.pastel .top-bar { background: rgba(255,255,255,.82); }
+  html.pastel .icon-btn { background: linear-gradient(180deg, #ffffff, #fbf6fd); box-shadow: 0 10px 22px -14px rgba(110,80,140,.45); }
+  html.pastel .icon-btn:active { background: var(--accent); color: #fff; }
+  html.pastel #pie-gloss::before { background: linear-gradient(100deg, transparent, rgba(255,255,255,.18) 45%, rgba(255,255,255,.3) 50%, rgba(255,255,255,.18) 55%, transparent); }
+  html.pastel .float-label { text-shadow: 0 0 14px var(--c), 0 2px 0 #3d3551, 0 0 3px #3d3551; }
+  html.pastel #add-btn { text-shadow: 0 1px 2px rgba(61,53,81,.35); }
+  html.pastel .lg-card, html.pastel .vseg, html.pastel .tseg, html.pastel .auto-start {
+    background: rgba(255,255,255,.75); box-shadow: 0 14px 30px -20px rgba(110,80,140,.45);
+  }
+  html.pastel .lg-hint, html.pastel .stat-card-title .sub, html.pastel .cp-hint { color: var(--muted); }
+  html.pastel .vseg-ind, html.pastel .tseg-ind, html.pastel .seg-ind {
+    background: linear-gradient(135deg, #ffb194, #ff9479 50%, #f68aa8); box-shadow: 0 4px 14px -4px rgba(246,138,168,.8);
+  }
+  html.pastel .start-sonar { border-color: rgba(255,148,120,.9); box-shadow: 0 0 24px 4px rgba(255,148,120,.4), inset 0 0 36px rgba(255,148,120,.25); }
+  html.pastel .bc-name { color: var(--text); text-shadow: 0 0 2px #fff, 0 0 4px #fff, 0 0 8px rgba(255,255,255,.7); }
+  html.pastel .bs-name { color: rgba(61,53,81,.8); }
+  html.pastel .bs-col.active .bs-name { color: var(--c); filter: brightness(.85); }
+  html.pastel #bar-strip { background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.35)); }
+  html.pastel #history-panel, html.pastel .cp-card { box-shadow: 0 -20px 50px -20px rgba(110,80,140,.45); }
+  html.pastel .hist-delta { color: var(--good); }
+  html.pastel .hist-delta.neg { color: var(--bad); }
+  html.pastel #overlay, html.pastel .cp-backdrop { background: rgba(90,70,120,.22); }
+  html.pastel .modal-card, html.pastel .sieger-card { box-shadow: 0 30px 70px -24px rgba(110,80,140,.55); }
+  html.pastel .sieger-title .shimmer { background-image: linear-gradient(90deg, #e0a526, #f7c948, #c98a12, #f7c948, #e0a526); }
+  html.pastel .toast { background: rgba(255,255,255,.96); box-shadow: 0 18px 40px -14px rgba(110,80,140,.5); }
+  html.pastel #stats-screen { background: radial-gradient(120% 60% at 50% -10%, rgba(255,148,120,.14), transparent 60%), var(--bg); }
+  html.pastel .stat-card, html.pastel .kpi { box-shadow: 0 16px 34px -24px rgba(110,80,140,.5); }
+  html.pastel .backup-sum.warn, html.pastel .cp-warn { color: #d98a2b; }
+  html.pastel .cp-sw.used::after { background: rgba(61,53,81,.7); }
+  html.pastel .ios-hint { background: rgba(255,255,255,.85); }
+  html.pastel .np-key { box-shadow: 0 8px 18px -14px rgba(110,80,140,.5); }
+  html.pastel .np-enter { text-shadow: 0 1px 2px rgba(61,53,81,.3); }
 
   /* Startspieler:in automatisch weiter (unter „Darstellung“): Sekunden + Haken */
   .auto-start {
@@ -1618,6 +1715,15 @@
         <svg viewBox="0 0 24 24" style="stroke-width:3"><path d="M4 5h16M4 10h12M4 15h8.5M4 20h5"/></svg>Balken&shy;diagramm
       </button>
     </div>
+    <div class="tseg" id="themeSeg" role="radiogroup" aria-label="Farbmodus">
+      <div class="tseg-ind"></div>
+      <button type="button" class="tbtn" data-theme="neon" role="radio">
+        <span class="dots"><i style="--d:#ff6b35"></i><i style="--d:#4ecdc4"></i><i style="--d:#6c4dff"></i></span>Neon
+      </button>
+      <button type="button" class="tbtn" data-theme="pastel" role="radio">
+        <span class="dots"><i style="--d:#ffb59a"></i><i style="--d:#a6e3df"></i><i style="--d:#c9bcff"></i></span>Pastell
+      </button>
+    </div>
   </div>
   <div class="auto-start" id="autoStart">
     <span class="as-txt" id="autoLbl">Startspieler:in automatisch nach</span>
@@ -1742,6 +1848,15 @@
 <div id="rotate-hint" aria-hidden="true"><div class="rh-phone"></div>Bitte hochkant halten</div>
 
 <script>
+// Farbmodus: feste Farben, die SVG/Canvas direkt bekommen (CSS-Variablen gehen dort nicht)
+const THEMES = {
+  neon:   { score: '#fff', name: 'rgba(255,255,255,0.92)', halo: '#0f0e17', ink: '#0f0e17', center: '#0f0e17', centerStroke: '#2a2940', centerText: '#fffffe', grid: '#2a2940', axis: '#7e7d9a',
+            dotBg: '#1a1928', sub: '#9d9cb8', hmEmpty: '#1f1e30', today: '#fffffe', puff: '#8a8aa0', zero: '#9a99b5', accent: '#ff6b35', hm: '255,107,53' },
+  pastel: { score: '#3d3551', name: '#3d3551', halo: 'rgba(255,255,255,0.9)', ink: '#3d3551', center: '#ffffff', centerStroke: '#e9def0', centerText: '#3d3551', grid: '#e9def0', axis: '#9b90ad',
+            dotBg: '#ffffff', sub: '#8a7f9c', hmEmpty: '#efe7f4', today: '#3d3551', puff: '#c3b8d4', zero: '#9b90ad', accent: '#ff9478', hm: '255,148,120' },
+};
+const isPastel = () => document.documentElement.classList.contains('pastel');
+let TH = isPastel() ? THEMES.pastel : THEMES.neon;
 const COLORS = ['#e8734a','#4dbfb8','#e8c04a','#9b7fe8','#e8708a','#4db88a','#6aaee8','#e8924a','#a0c878','#e87878','#78aee8','#c8a0e8','#78c8b8','#e8b878','#98b8e8','#c8e878'];
 const CONFETTI_AT = () => state.ziel || 200;
 const CX=200, CY=200, R_OUT=188, R_IN=60;
@@ -2059,7 +2174,7 @@ function fxEmbers(x, y, color, n = 6, speed = 160, opts = {}) {
     });
   }
 }
-function fxPuff(x, y, n = 7, color = '#8a8aa0') {
+function fxPuff(x, y, n = 7, color = TH.puff) {
   if (!ANIM.on) return;
   for (let k = 0; k < n; k++) {
     const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
@@ -2373,12 +2488,12 @@ function renderPie() {
     g.append(track, fill, shadeP, edge);
 
     const tg = svgEl('g');
-    const st = svgEl('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: p.score < 0 ? '#ff6b6b' : '#fff',
+    const st = svgEl('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: p.score < 0 ? '#ff6b6b' : TH.score,
       'font-family': 'DM Mono,monospace', 'font-weight': '500', 'font-size': sf, transform: `translate(0,${-gap * 0.32})` });
     st.textContent = p.score;
-    const nt = svgEl('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: 'rgba(255,255,255,0.92)',
+    const nt = svgEl('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: TH.name,
       'font-family': 'Syne,sans-serif', 'font-weight': '700', 'font-size': nf, 'letter-spacing': '0.8', transform: `translate(0,${gap * 0.82})`,
-      stroke: '#0f0e17', 'stroke-width': '3', 'paint-order': 'stroke' });
+      stroke: TH.halo, 'stroke-width': '3', 'paint-order': 'stroke' });
     nt.textContent = p.name.toUpperCase().slice(0, 10);
     tg.append(st, nt);
 
@@ -2386,7 +2501,7 @@ function renderPie() {
     if (medalRank >= 0) {
       const medalSize = n<=3?22 : n<=4?18 : n<=5?15 : n<=8?13 : n<=12?10 : 8;
       const mg = svgEl('g', { transform: `translate(0,${gap * 2.2})` });
-      const medal = svgEl('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': medalSize, stroke: '#0f0e17', 'stroke-width': '4', 'paint-order': 'stroke' });
+      const medal = svgEl('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': medalSize, stroke: TH.halo, 'stroke-width': '4', 'paint-order': 'stroke' });
       if (ANIM.on && prevMedal[i] !== medalRank) medal.setAttribute('class', 'medal-pop');
       medal.textContent = MEDAL_EMOJI[medalRank];
       mg.appendChild(medal); tg.appendChild(mg);
@@ -2396,7 +2511,7 @@ function renderPie() {
     if (isCrying(i)) {
       const crySize = n<=3?20 : n<=4?17 : n<=5?14 : n<=8?12 : n<=12?10 : 8;
       const cg = svgEl('g', { transform: `translate(0,${gap * 2.2})` });
-      const cry = svgEl('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': crySize, stroke: '#0f0e17', 'stroke-width': '3', 'paint-order': 'stroke', class: 'cry-wobble' });
+      const cry = svgEl('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': crySize, stroke: TH.halo, 'stroke-width': '3', 'paint-order': 'stroke', class: 'cry-wobble' });
       cry.textContent = '😭';
       cg.appendChild(cry); tg.appendChild(cg);
     }
@@ -2410,16 +2525,16 @@ function renderPie() {
   // ── Startspieler-Pfeil am Außenrand (dreht sich animiert weiter) ──
   arrowG = svgEl('g');
   arrowPoly = svgEl('polygon', { points: '200,3 206,-12 194,-12', fill: state.players[startPlayerIdx]?.color || '#fff',
-    stroke: '#0f0e17', 'stroke-width': '2', 'stroke-linejoin': 'round', class: 'arrow-bob' });
+    stroke: TH.ink, 'stroke-width': '2', 'stroke-linejoin': 'round', class: 'arrow-bob' });
   arrowG.appendChild(arrowPoly);
   pieSvg.appendChild(arrowG);
 
   // ── Mitte ──
-  pieSvg.appendChild(svgEl('circle', { cx: CX, cy: CY, r: R_IN - 5, fill: '#0f0e17', stroke: '#2a2940', 'stroke-width': '1.5' }));
+  pieSvg.appendChild(svgEl('circle', { cx: CX, cy: CY, r: R_IN - 5, fill: TH.center, stroke: TH.centerStroke, 'stroke-width': '1.5' }));
   centerG = svgEl('g');
-  const cl1 = svgEl('text', { x: CX, y: CY - 8, 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: '#fffffe', 'font-family': 'Syne,sans-serif', 'font-weight': '800', 'font-size': '17', 'letter-spacing': '-1' });
+  const cl1 = svgEl('text', { x: CX, y: CY - 8, 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: TH.centerText, 'font-family': 'Syne,sans-serif', 'font-weight': '800', 'font-size': '17', 'letter-spacing': '-1' });
   cl1.textContent = 'FLIP';
-  const cl2 = svgEl('text', { x: CX, y: CY + 12, 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: '#ff6b35', 'font-family': 'Syne,sans-serif', 'font-weight': '800', 'font-size': '17', 'letter-spacing': '-1' });
+  const cl2 = svgEl('text', { x: CX, y: CY + 12, 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: TH.accent, 'font-family': 'Syne,sans-serif', 'font-weight': '800', 'font-size': '17', 'letter-spacing': '-1' });
   cl2.textContent = '7';
   centerG.append(cl1, cl2);
   pieSvg.appendChild(centerG);
@@ -2913,7 +3028,7 @@ function drawPie(now) {
     setAttr(E.tg, 'transform', `translate(${tp.x.toFixed(2)},${tp.y.toFixed(2)}) rotate(${rot.toFixed(2)})` + (ps !== 1 ? ` scale(${ps.toFixed(3)})` : ''));
     const shown = String(Math.round(num));
     if (E.score.textContent !== shown) E.score.textContent = shown;
-    setAttr(E.score, 'fill', num < 0 ? '#ff6b6b' : '#fff');
+    setAttr(E.score, 'fill', num < 0 ? '#ff6b6b' : TH.score);
   }
 
   LIQ.setPie(segs);
@@ -3053,7 +3168,7 @@ function drainFx(i, val) {
 function bustFx(i, src) {
   fxPuff(src.x, src.y - 4, 8);
   pieAnim[i].shake = 1;
-  spawnLabel(i, '0', '#9a99b5', false);
+  spawnLabel(i, '0', TH.zero, false);
 }
 function spawnLabel(i, text, color, big) {
   if (!ANIM.on) return;
@@ -3111,7 +3226,7 @@ function updateHalo(force) {
 }
 // Hintergrund-Wolke färbt sich in der Farbe der Führenden
 function updateAmbientColor() {
-  let col = '#ff6b35';
+  let col = TH.accent;
   if (document.body.dataset.screen === 'game' && state.players.length) {
     const max = Math.max(...state.players.map(p => p.score));
     if (max > 0) col = state.players.find(p => p.score === max).color;
@@ -4408,6 +4523,45 @@ $('viewSeg').addEventListener('click', e => {
 });
 syncViewSwitch();
 applyViewLayout();
+
+// ══════════════════════════════════════════════════════
+// FARBMODUS: Neon (dunkel) | Pastell (hell) – Schalter direkt unter „Darstellung“
+// ══════════════════════════════════════════════════════
+function syncThemeSwitch() {
+  const k = isPastel() ? 1 : 0;
+  document.querySelectorAll('.tbtn').forEach((b, j) => {
+    b.classList.toggle('active', j === k);
+    b.setAttribute('aria-checked', j === k ? 'true' : 'false');
+  });
+  $('themeSeg').style.setProperty('--k', k);
+}
+function setTheme(mode) {
+  const pastel = mode === 'pastel';
+  if (pastel === isPastel()) return;
+  const root = document.documentElement;
+  if (ANIM.on) {
+    root.classList.add('theming');
+    clearTimeout(setTheme._t); setTheme._t = setTimeout(() => root.classList.remove('theming'), 700);
+  }
+  root.classList.toggle('pastel', pastel);
+  TH = pastel ? THEMES.pastel : THEMES.neon;
+  try { localStorage.setItem('flip7_theme', pastel ? 'pastel' : 'neon'); } catch (e) {}
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', pastel ? '#f7f1f8' : '#0f0e17');
+  try { window.Flip7Native && Flip7Native.setTheme && Flip7Native.setTheme(pastel ? 'pastel' : 'neon'); } catch (e) {}
+  syncThemeSwitch();
+  haptic('tap');
+  updateAmbientColor();
+  relayoutGame();                                   // Torte mit den neuen Umriss-/Mittelfarben neu bauen
+  if ($('stats-screen').classList.contains('open')) renderStats(false);
+  showToast(`Farbmodus: ${pastel ? 'Pastell' : 'Neon'}`);
+}
+$('themeSeg').addEventListener('click', e => {
+  const b = e.target.closest('.tbtn');
+  if (b) setTheme(b.dataset.theme);
+});
+syncThemeSwitch();
+// Die App kennt den Farbmodus schon beim Start (Fensterfarbe) – einmal abgleichen
+try { window.Flip7Native && Flip7Native.setTheme && Flip7Native.setTheme(isPastel() ? 'pastel' : 'neon'); } catch (e) {}
 </script>
 
 <script>
@@ -4889,17 +5043,17 @@ function renderLineChart(sessions, players, A, legacy = null) {
   [0, 1, 2, 3].forEach(k => {
     const v = Math.round(lerp(minVal, maxVal, k / 3));
     const y = Y(v);
-    svg += `<line x1="${PAD.left}" y1="${y.toFixed(1)}" x2="${PAD.left + IW}" y2="${y.toFixed(1)}" stroke="#2a2940" stroke-width="1"${v === 0 && minVal < 0 ? ' stroke-dasharray="3 3"' : ''}/>`;
-    svg += `<text x="${PAD.left - 5}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-family="DM Mono,monospace" font-size="9" fill="#7e7d9a">${fmtV(v)}</text>`;
+    svg += `<line x1="${PAD.left}" y1="${y.toFixed(1)}" x2="${PAD.left + IW}" y2="${y.toFixed(1)}" stroke="${TH.grid}" stroke-width="1"${v === 0 && minVal < 0 ? ' stroke-dasharray="3 3"' : ''}/>`;
+    svg += `<text x="${PAD.left - 5}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-family="DM Mono,monospace" font-size="9" fill="${TH.axis}">${fmtV(v)}</text>`;
   });
   // X-Achse: Datum der ersten und letzten Session (TT.MM.)
   const fmtDate = d => `${d.slice(8, 10)}.${d.slice(5, 7)}.`;
   const firstLbl = sorted[0].legacy ? `bis ${fmtDate(sorted[0].date)}` : fmtDate(sorted[0].date);
   if (sorted.length > 1) {
-    svg += `<text x="${PAD.left}" y="${H - 5}" text-anchor="start" font-family="DM Mono,monospace" font-size="9" fill="#7e7d9a">${firstLbl}</text>`;
-    svg += `<text x="${PAD.left + IW}" y="${H - 5}" text-anchor="end" font-family="DM Mono,monospace" font-size="9" fill="#7e7d9a">${fmtDate(sorted[sorted.length - 1].date)}</text>`;
+    svg += `<text x="${PAD.left}" y="${H - 5}" text-anchor="start" font-family="DM Mono,monospace" font-size="9" fill="${TH.axis}">${firstLbl}</text>`;
+    svg += `<text x="${PAD.left + IW}" y="${H - 5}" text-anchor="end" font-family="DM Mono,monospace" font-size="9" fill="${TH.axis}">${fmtDate(sorted[sorted.length - 1].date)}</text>`;
   } else {
-    svg += `<text x="${X(0)}" y="${H - 5}" text-anchor="middle" font-family="DM Mono,monospace" font-size="9" fill="#7e7d9a">${firstLbl}</text>`;
+    svg += `<text x="${X(0)}" y="${H - 5}" text-anchor="middle" font-family="DM Mono,monospace" font-size="9" fill="${TH.axis}">${firstLbl}</text>`;
   }
 
   // Linien + Punkte pro Spieler
@@ -4920,7 +5074,7 @@ function renderLineChart(sessions, players, A, legacy = null) {
       const isLast = j === pts.length - 1;
       if (!showDots && !isLast) return;
       const old = sorted[pt.si].legacy;   // Altbestand: hohler Punkt
-      svg += `<circle cx="${X(pt.si).toFixed(1)}" cy="${Y(pt.y).toFixed(1)}" r="${isLast ? 4 : 3.2}" fill="${old ? '#1a1928' : p.color}" stroke="${old ? p.color : '#1a1928'}" stroke-width="${old ? 2 : 1.5}"${animAttr(A, 'a-pop', d0 + 0.15 + (j / Math.max(1, pts.length - 1)) * 0.75)}/>`;
+      svg += `<circle cx="${X(pt.si).toFixed(1)}" cy="${Y(pt.y).toFixed(1)}" r="${isLast ? 4 : 3.2}" fill="${old ? TH.dotBg : p.color}" stroke="${old ? p.color : TH.dotBg}" stroke-width="${old ? 2 : 1.5}"${animAttr(A, 'a-pop', d0 + 0.15 + (j / Math.max(1, pts.length - 1)) * 0.75)}/>`;
     });
     const last = pts[pts.length - 1];
     ends.push({ x: X(last.si), y: Y(last.y), v: last.y, color: p.color });
@@ -4969,7 +5123,7 @@ function renderMedalBars(players, A) {
     const total = p.gold + p.silver + p.bronze;
     svg += barName(p, y, ROW_H);
     if (!total) {
-      svg += `<text x="${LABEL_W}" y="${(y + ROW_H * 0.72).toFixed(1)}" font-family="DM Mono,monospace" font-size="9" fill="#7e7d9a">–</text>`;
+      svg += `<text x="${LABEL_W}" y="${(y + ROW_H * 0.72).toFixed(1)}" font-family="DM Mono,monospace" font-size="9" fill="${TH.axis}">–</text>`;
       return;
     }
     const wTotal = (total / maxTotal) * BAR_W;
@@ -4983,7 +5137,7 @@ function renderMedalBars(players, A) {
     });
     svg += '</g>';
     // Zahl rechts (Platz dafür ist reserviert → wird nicht mehr abgeschnitten)
-    svg += `<text x="${(LABEL_W + wTotal + 6).toFixed(1)}" y="${(y + ROW_H * 0.72).toFixed(1)}" font-family="DM Mono,monospace" font-size="9.5" fill="#9d9cb8"${animAttr(A, 'a-fade', 0.5 + i * 0.06)}>${p.gold}·${p.silver}·${p.bronze}</text>`;
+    svg += `<text x="${(LABEL_W + wTotal + 6).toFixed(1)}" y="${(y + ROW_H * 0.72).toFixed(1)}" font-family="DM Mono,monospace" font-size="9.5" fill="${TH.sub}"${animAttr(A, 'a-fade', 0.5 + i * 0.06)}>${p.gold}·${p.silver}·${p.bronze}</text>`;
   });
   svg += '</svg>';
   el.innerHTML = svg;
@@ -5009,7 +5163,7 @@ function renderAvgBars(players, A) {
     svg += `<rect x="${LABEL_W}" y="${y}" width="${w.toFixed(1)}" height="${ROW_H}" rx="4" fill="${p.color}" opacity="0.88"${animAttr(A, 'a-grow', i * 0.06)}/>`;
     // Ø-Wert + Anzahl Spiele in einer Zeile (vorher überlappten die beiden Texte)
     svg += `<text x="${(LABEL_W + w + 6).toFixed(1)}" y="${(y + ROW_H * 0.72).toFixed(1)}" font-family="DM Mono,monospace"${animAttr(A, 'a-fade', 0.5 + i * 0.06)}>` +
-           `<tspan font-size="10.5" font-weight="700" fill="${p.color}">${p.avg}</tspan><tspan font-size="8.5" fill="#7e7d9a"> · ${p.count}×</tspan></text>`;
+           `<tspan font-size="10.5" font-weight="700" fill="${p.color}">${p.avg}</tspan><tspan font-size="8.5" fill="${TH.axis}"> · ${p.count}×</tspan></text>`;
   });
   svg += '</svg>';
   el.innerHTML = svg;
@@ -5042,7 +5196,7 @@ function renderHeatmap(sessions, A) {
   const H = 16 + 7 * (SZ + GAP);
   let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
   ['Mo', '', 'Mi', '', 'Fr', '', ''].forEach((d, di) => {
-    if (d) svg += `<text x="0" y="${(16 + di * (SZ + GAP) + SZ * 0.8).toFixed(1)}" font-family="DM Mono,monospace" font-size="8" fill="#7e7d9a">${d}</text>`;
+    if (d) svg += `<text x="0" y="${(16 + di * (SZ + GAP) + SZ * 0.8).toFixed(1)}" font-family="DM Mono,monospace" font-size="8" fill="${TH.axis}">${d}</text>`;
   });
   const months = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
   let lastMonth = -1, lastLabelX = -99;
@@ -5051,7 +5205,7 @@ function renderHeatmap(sessions, A) {
     const colDate = new Date(start); colDate.setDate(start.getDate() + w * 7);
     if (colDate.getMonth() !== lastMonth) {
       lastMonth = colDate.getMonth();
-      if (x - lastLabelX > 26) { svg += `<text x="${x}" y="10" font-family="DM Mono,monospace" font-size="8" fill="#7e7d9a">${months[lastMonth]}</text>`; lastLabelX = x; }
+      if (x - lastLabelX > 26) { svg += `<text x="${x}" y="10" font-family="DM Mono,monospace" font-size="8" fill="${TH.axis}">${months[lastMonth]}</text>`; lastLabelX = x; }
     }
     for (let d = 0; d < 7; d++) {
       const date = new Date(start);
@@ -5059,16 +5213,16 @@ function renderHeatmap(sessions, A) {
       if (date > today) continue;
       const ds = localYMD(date);
       const c = counts[ds] || 0;
-      const fill = c ? `rgba(255,107,53,${(0.25 + (c / maxCount) * 0.75).toFixed(2)})` : '#1f1e30';
+      const fill = c ? `rgba(${TH.hm},${(0.25 + (c / maxCount) * 0.75).toFixed(2)})` : TH.hmEmpty;
       const isToday = ds === todayStr;
-      const stroke = isToday ? '#fffffe' : c ? 'rgba(255,107,53,0.35)' : '#2a2940';
+      const stroke = isToday ? TH.today : c ? `rgba(${TH.hm},0.35)` : TH.grid;
       svg += `<rect x="${x}" y="${16 + d * (SZ + GAP)}" width="${SZ}" height="${SZ}" rx="2.5" fill="${fill}" stroke="${stroke}" stroke-width="${isToday ? 1 : 0.5}"${animAttr(A, 'a-pop', w * 0.022 + d * 0.012)}>`;
       if (c) svg += `<title>${ds}: ${c} Spiel${c > 1 ? 'e' : ''}</title>`;
       svg += '</rect>';
     }
   }
   svg += '</svg>';
-  el.innerHTML = svg + `<div class="hm-legend">weniger<span></span><i style="background:#1f1e30;border:1px solid #2a2940"></i><i style="background:rgba(255,107,53,.4)"></i><i style="background:rgba(255,107,53,.7)"></i><i style="background:#ff6b35"></i><span></span>mehr</div>`;
+  el.innerHTML = svg + `<div class="hm-legend">weniger<span></span><i style="background:${TH.hmEmpty};border:1px solid ${TH.grid}"></i><i style="background:rgba(${TH.hm},.4)"></i><i style="background:rgba(${TH.hm},.7)"></i><i style="background:${TH.accent}"></i><span></span>mehr</div>`;
 }
 </script>
 

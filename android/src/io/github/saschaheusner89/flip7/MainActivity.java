@@ -41,6 +41,7 @@ import java.util.Map;
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final int BG = 0xFF0F0E17;
+    private static final int BG_PASTEL = 0xFFF7F1F8;   // Pastellmodus (hell)
     /** Vollbild bis Android 10: Leisten aus, Wischen vom Rand holt sie kurz zurück. */
     private static final int IMMERSIVE = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
             | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
@@ -81,6 +82,7 @@ public class MainActivity extends Activity {
         root.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
+        applyTheme(getSharedPreferences("flip7", MODE_PRIVATE).getBoolean("pastel", false));
         applySystemBars();
 
         // Vollbild: Status- und Navigationsleiste sind aus, frei bleibt nur die Kamera-Aussparung.
@@ -108,6 +110,25 @@ public class MainActivity extends Activity {
         });
 
         web.loadUrl("https://" + HOST + "/index.html");
+    }
+
+    /** Neon (dunkel) oder Pastell (hell): Fensterfarbe und – im Splitscreen sichtbar – helle/dunkle Leisten-Symbole. */
+    private void applyTheme(boolean pastel) {
+        int bg = pastel ? BG_PASTEL : BG;
+        Window w = getWindow();
+        w.setBackgroundDrawable(new ColorDrawable(bg));
+        root.setBackgroundColor(bg);
+        web.setBackgroundColor(bg);
+        w.setStatusBarColor(bg);
+        w.setNavigationBarColor(bg);
+        if (Build.VERSION.SDK_INT >= 30) {
+            Api30.lightBars(w, pastel);
+        } else if (Build.VERSION.SDK_INT >= 23) {
+            View d = w.getDecorView();
+            int f = d.getSystemUiVisibility();
+            int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | (Build.VERSION.SDK_INT >= 26 ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+            d.setSystemUiVisibility(pastel ? (f | light) : (f & ~light));
+        }
     }
 
     /** Vollbild, außer im Splitscreen (dort lassen sich die Leisten ohnehin nicht wegschalten). */
@@ -213,6 +234,19 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Farbmodus aus der Seite ("neon" / "pastel") – wird gemerkt, damit schon der Start passt. */
+        @JavascriptInterface
+        public void setTheme(final String mode) {
+            final boolean pastel = "pastel".equals(mode);
+            getSharedPreferences("flip7", MODE_PRIVATE).edit().putBoolean("pastel", pastel).apply();
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (web != null) applyTheme(pastel);
+                }
+            });
+        }
+
         @JavascriptInterface
         public void share(final String text) {
             runOnUiThread(new Runnable() {
@@ -307,6 +341,13 @@ public class MainActivity extends Activity {
 
     /** API-30-Aufrufe in eigener Klasse, damit ältere Android-Versionen sie nie laden müssen. */
     private static final class Api30 {
+        static void lightBars(Window w, boolean light) {
+            WindowInsetsController c = w.getInsetsController();
+            if (c == null) return;
+            int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            c.setSystemBarsAppearance(light ? mask : 0, mask);
+        }
+
         static void systemBars(Window w, boolean hide) {
             w.setDecorFitsSystemWindows(false);
             WindowInsetsController c = w.getInsetsController();
