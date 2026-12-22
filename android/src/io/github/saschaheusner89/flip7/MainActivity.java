@@ -49,10 +49,12 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private FrameLayout root;
+    private volatile boolean split;   // geteilter Bildschirm (die Seite fragt das beim Laden ab)
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        split = isInMultiWindowMode();
         // Display bleibt an, solange die App im Vordergrund ist (Handy liegt auf dem Tisch)
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setBackgroundDrawable(new ColorDrawable(BG));
@@ -94,9 +96,12 @@ public class MainActivity extends Activity {
             public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
                 if (Build.VERSION.SDK_INT >= 30) {
                     WindowInsets rest = Api30.padAndConsume(v, insets, fullscreen());
-                    reportKeyboard(Api30.imeBottom(insets));
+                    int ime = Api30.imeBottom(insets);
+                    reportSplit(ime);
+                    if (!split) reportKeyboard(ime);
                     return rest;
                 }
+                reportSplit(0);
                 if (!fullscreen()) {
                     v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
                             insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
@@ -153,6 +158,17 @@ public class MainActivity extends Activity {
         super.onMultiWindowModeChanged(inMultiWindow);
         applySystemBars();
         root.requestApplyInsets();
+    }
+
+    /**
+     * Geteilter Bildschirm an die Seite melden: Dann füllt das Spielfeld das ganze Fenster. Dazu, wie weit
+     * die Tastatur ins Fenster ragt – liegt die App oben, verdeckt sie meist nur die andere App (0).
+     */
+    private void reportSplit(int imePx) {
+        split = isInMultiWindowMode();
+        if (web == null) return;
+        int kb = split ? Math.round(Math.max(0, imePx - root.getPaddingBottom()) / getResources().getDisplayMetrics().density) : 0;
+        web.evaluateJavascript("window.flip7Split&&flip7Split(" + split + "," + kb + ")", null);
     }
 
     /**
@@ -220,6 +236,12 @@ public class MainActivity extends Activity {
                     if (imm != null) imm.showSoftInput(web, 0);
                 }
             });
+        }
+
+        /** Läuft die App gerade im geteilten Bildschirm? */
+        @JavascriptInterface
+        public boolean split() {
+            return split;
         }
 
         /** "long" = lange gedrückt, sonst kurzer Tick (nutzt die System-Haptik, keine Berechtigung nötig). */

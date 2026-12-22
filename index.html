@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<title>Flip 7 · Score v47</title>
+<title>Flip 7 · Score v48</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>
@@ -668,6 +668,10 @@
   }
   body[data-screen="game"] #last-game { display: flex; }
   @media (max-height: 380px) { body[data-screen="game"] #last-game { display: none; } }
+  /* Geteilter Bildschirm (Android, meldet die App): kein unterer Teil – das Spielfeld füllt das ganze Fenster.
+     --split-kb = so weit ragt die Tastatur ins Fenster (0, wenn sie nur die andere App verdeckt) */
+  html.split { --app-height: max(180px, calc(100vh - var(--strip-h) - var(--split-kb, 0px))); }
+  html.split body[data-screen="game"] #last-game { display: none; }
   #lg-podium { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
   .lg-card {
     width: 100%; max-width: 320px;
@@ -4621,11 +4625,12 @@ requestWakeLock();
 const STRIP = { min: 56, max: 150, def: 64, maxCut: 60 };
 const KB = { h: 0 };
 try { KB.h = parseInt(localStorage.getItem('flip7_kb'), 10) || 0; } catch (e) {}
+const SPLIT = { on: false, kb: 0 };   // geteilter Bildschirm (setzt flip7Split)
 function applyViewLayout() {
   let strip = 0, cut = 0;
   if (VIEW.mode === 'pie-bars') {
     strip = STRIP.def;
-    if (KB.h > 0 && !IOS_PAD) {
+    if (KB.h > 0 && !IOS_PAD && !SPLIT.on) {
       const gap = Math.floor(window.innerHeight * 0.43 - KB.h);   // unter den 57vh des Spielfelds bis zur Tastatur
       if (gap >= STRIP.min) strip = Math.min(gap, STRIP.max);
       else if (STRIP.min - gap <= STRIP.maxCut) { strip = STRIP.min; cut = STRIP.min - gap; }
@@ -4642,6 +4647,15 @@ function relayoutGame() {
   renderPie();
   FX.kick();
 }
+// Aufruf aus der App: geteilter Bildschirm an/aus, kb = Überdeckung durch die Tastatur (CSS-Pixel)
+window.flip7Split = function (on, kb) {
+  on = !!on; kb = on ? Math.max(0, Math.round(kb) || 0) : 0;
+  if (on === SPLIT.on && kb === SPLIT.kb) return;
+  SPLIT.on = on; SPLIT.kb = kb;
+  document.documentElement.classList.toggle('split', on);
+  document.documentElement.style.setProperty('--split-kb', kb + 'px');
+  relayoutGame();
+};
 // Aufruf aus der App (MainActivity), sobald die Tastatur steht
 let kbT = null;
 window.flip7Keyboard = function (h) {
@@ -4682,6 +4696,7 @@ $('viewSeg').addEventListener('click', e => {
   if (b) setView(b.dataset.view);
 });
 syncViewSwitch();
+try { if (window.Flip7Native && Flip7Native.split && Flip7Native.split()) window.flip7Split(true, 0); } catch (e) {}   // App startet schon geteilt
 applyViewLayout();
 
 // ══════════════════════════════════════════════════════
