@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<title>Flip 7 · Score v46</title>
+<title>Flip 7 · Score v47</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>
@@ -1049,6 +1049,22 @@
   .bm.col .bm-fill::after { background: linear-gradient(90deg, rgba(255,255,255,.22), rgba(255,255,255,0) 60%, rgba(0,0,0,.14)); }
   .bm.active { box-shadow: 0 0 0 2px var(--c), 0 0 18px -2px var(--c); }
   .bc-row.merged .bc-track, .bs-col.merged .bs-track { background: transparent; box-shadow: none !important; }
+  /* Mischname bei Gleichstand (Ron + Annika → Ronnika); in den Zeilen bleiben die eigenen Namen klein links stehen */
+  .bm-name {
+    position: absolute; left: 34%; right: 12px; top: 50%; transform: translateY(-50%); text-align: right;
+    font-weight: 700; font-size: clamp(11px, calc(var(--slot) * .46), 24px); letter-spacing: 0.8px; text-transform: uppercase; line-height: 1.1;
+    color: #fff; text-shadow: 0 1px 2px #0f0e17, 0 0 3px #0f0e17, 0 0 8px rgba(15,14,23,.7);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+  }
+  .bm-name.col {
+    right: auto; top: auto; bottom: 0; transform: none; text-align: center; padding: 0 3px;
+    font-size: 0.52rem; letter-spacing: 0.6px; color: rgba(255,255,255,.95); text-shadow: none;
+    animation: fadeIn .4s ease-out both; transition: left .6s var(--spring);
+  }
+  html.pastel .bm-name { color: var(--text); text-shadow: 0 0 2px #fff, 0 0 4px #fff, 0 0 8px rgba(255,255,255,.7); }
+  html.pastel .bm-name.col { text-shadow: none; }
+  .bc-row.blend .bc-name { right: 66%; font-size: clamp(8px, calc(var(--slot) * .22), 11px); opacity: .85; }
+  .bs-col.blend .bs-name { visibility: hidden; }
   .bc-row.merged .bc-fill, .bs-col.merged .bs-fill, .merged .bfx { opacity: 0 !important; }
 </style>
 <style>
@@ -1175,6 +1191,8 @@
     overflow: hidden; text-overflow: ellipsis; max-width: 100%;
     animation: fadeUp .5s var(--ease-out) both; animation-delay: calc(var(--d) + .35s);
   }
+  .podium-blend { font-size: 0.86rem; color: transparent; background: linear-gradient(90deg, var(--g)); -webkit-background-clip: text; background-clip: text; }
+  .podium-name.small { font-size: 0.56rem; opacity: .85; }
   .podium-score { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: var(--muted); animation: fadeIn .4s both; animation-delay: calc(var(--d) + .4s); }
   .podium-medal { font-size: 1.8rem; line-height: 1; animation: medalDrop .75s var(--spring) both; animation-delay: calc(var(--d) + .25s); }
   @keyframes medalDrop { 0% { opacity: 0; transform: translateY(-70px) scale(.3) rotate(-40deg); } 100% { opacity: 1; transform: none; } }
@@ -2496,6 +2514,11 @@ function renderPie() {
       stroke: TH.halo, 'stroke-width': '3', 'paint-order': 'stroke' });
     nt.textContent = p.name.toUpperCase().slice(0, 10);
     tg.append(st, nt);
+    // Gleichstand: der Mischname steht in der Mitte, der eigene Name klein am Rand (damit man sein Stück findet)
+    const rim = svgEl('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: TH.name,
+      'font-family': 'Syne,sans-serif', 'font-weight': '700', 'font-size': Math.max(6, nf * 0.7), 'letter-spacing': '0.6',
+      stroke: TH.halo, 'stroke-width': '2.5', 'paint-order': 'stroke', display: 'none' });
+    rim.textContent = nt.textContent;
 
     const medalRank = medalIdx(p.score, allScores);
     if (medalRank >= 0) {
@@ -2516,10 +2539,10 @@ function renderPie() {
       cg.appendChild(cry); tg.appendChild(cg);
     }
     const tw = svgEl('g');            // Text-Ebene über den Effekten
-    tw.appendChild(tg);
+    tw.append(tg, rim);
     pieText.appendChild(tw);
     pieSvg.appendChild(g);
-    sliceEls[i] = { g, track, fill, shade: shadeP, edge, tg, tw, score: st };
+    sliceEls[i] = { g, track, fill, shade: shadeP, edge, tg, tw, score: st, name: nt, rim, own: nt.textContent, nf, medalR: gap * 2.2 + sf * 0.4 };
   });
 
   // ── Startspieler-Pfeil am Außenrand (dreht sich animiert weiter) ──
@@ -2745,6 +2768,112 @@ function tieRuns(posOf, n, cyclic) {
   }
   return runs;
 }
+// ══════════════════════════════════════════════════════
+// NAMEN VERSCHMELZEN: Ron + Annika → Ronnika, Thea + Simone → Themone.
+// Probiert alle sinnvollen Schnittstellen (Anfang des einen + Ende des
+// anderen Namens, beide Reihenfolgen) und nimmt die, die sich am besten
+// spricht und in der beide Namen noch erkennbar sind. Klappt mit beliebigen
+// Namen; Lieblings-Kombis lassen sich in BLEND_FIX fest vorgeben.
+// ══════════════════════════════════════════════════════
+const BLEND_FIX = {};   // z. B. 'annika+ron': 'Ronnika' – Namen klein, alphabetisch, mit + verbunden
+const BLEND_BAD = /anal|anus|arsch|fick|fotz|hure|nutt|penis|porn|puff|sex|tit+[ei]|vagin|kack|piss|pimmel|dildo|nazi|hitler|nig+[ae]r|schlamp|wichs|muschi|idiot|sau$|^sau|depp|doof|tot$/;
+const blendName = (() => {
+  const isV = (w, k) => /[aeiouäöüáàâéèêëíìîïóòôúùûåæøœ]/.test(w[k] || '') || (w[k] === 'y' && !/[aeiou]/.test(w[k + 1] || ''));
+  const DIPH = /^(ei|ai|ey|ay|au|eu|äu|oi|ie|ee|aa|oo|ou)$/;
+  const ONSET = /^(sch[lmnrw]?|ch[lr]?|th|ph|sh|st|sp|str|qu|[bcfgkp][lr]|[dt]r|kn|.)$/;
+  // Silben als [Beginn, Vokal, Vokalende]
+  function syllables(w) {
+    const out = [];
+    for (let k = 0; k < w.length; k++) {
+      if (!isV(w, k)) continue;
+      let v = k, end = k + 1;
+      if (DIPH.test(w.slice(k, k + 2)) && !(w.slice(k, k + 2) === 'ie' && /^ie[lt]/.test(w.slice(k)) && k > 2)) end++;
+      const prev = out.length ? out[out.length - 1][2] : 0;
+      let on = v;
+      if (!out.length) on = 0;
+      else while (on > prev && ONSET.test(w.slice(on - 1, v))) on--;
+      // „sch“/„th“ nicht zerreißen: längsten gültigen Silbenanfang suchen
+      if (out.length) for (let q = prev; q < on; q++) if (ONSET.test(w.slice(q, v))) { on = q; break; }
+      out.push([on, v, end]);
+      k = end - 1;
+    }
+    return out;
+  }
+  const clean = n => String(n).trim().split(/[\s\-_.]+/)[0].toLowerCase().replace(/[^\p{L}]/gu, '');
+  const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
+  function pair(a, b) {
+    const A = syllables(a), B = syllables(b);
+    let best = null;
+    if (!A.length || !B.length) return null;
+    // Anfang: bis hinter einen Vokal, dazu wahlweise die folgenden Konsonanten
+    const heads = new Set([a.length]);
+    A.forEach(([, , e], k) => {
+      const stop = k + 1 < A.length ? A[k + 1][1] : a.length;
+      for (let q = e; q <= stop; q++) heads.add(q);
+    });
+    // Ende: ab einem Silbenanfang oder ab dessen Vokal
+    const tails = new Set();
+    B.forEach(([o, v]) => { tails.add(o); tails.add(v); });
+    for (const h of heads) for (const t of tails) {
+      const H = a.slice(0, h), T = b.slice(t), w = H + T;
+      if (h < 2 || T.length < 2 || w === a || w === b || w.length < 4 || BLEND_BAD.test(w)) continue;
+      if ((h === a.length && t === 0) || /(.)\1\1/.test(w)) continue;
+      const hv = isV(H, h - 1), tv = isV(T, 0);
+      const keepA = h / a.length, keepB = T.length / b.length;
+      let s = 3 * Math.min(keepA, .75) + 3 * Math.min(keepB, .75);
+      if (hv && tv) s -= 3;                                             // Vokal auf Vokal holpert
+      const same = t > 0 && b[t - 1] === H[h - 1];                      // Nahtstelle steckt in beiden Namen
+      if (same) s += hv ? .7 : 1.4;
+      else if (h < a.length && a[h] === T[0]) s += .7;
+      if (!hv && !tv && !same) s -= 1.6;
+      if (!hv && tv && t > 0 && !same) s -= .4;                         // lieber an der Silbengrenze trennen
+      if (h === a.length && t > 0 && a.length > 4) s -= .6;             // langer Name ganz drin → nur angehängt
+      if (t === 0) s -= 1;
+      s -= .45 * Math.abs(w.length - Math.max(a.length, b.length) - 1);
+      if (w.length > 9) s -= .4 * (w.length - 9);
+      if (w.includes(b) || (w.includes(a) && a.length > 3)) s -= .8;
+      if (!best || s > best.s + 1e-9) best = { w, s };
+    }
+    return best;
+  }
+  const cache = new Map();
+  // → Mischname oder null (z. B. nur Emojis oder zweimal derselbe Name)
+  return names => {
+    // alphabetisch → dieselben Leute heißen immer gleich, egal wie sie sitzen
+    const ns = names.map(clean).filter(Boolean).sort();
+    if (ns.length < 2 || new Set(ns).size < names.length) return null;
+    const key = ns.join('+');
+    if (BLEND_FIX[key]) return BLEND_FIX[key];
+    if (cache.has(key)) return cache.get(key);
+    let w = null;
+    if (ns.length === 2) {
+      const x = pair(ns[0], ns[1]), y = pair(ns[1], ns[0]);
+      const p = !x ? y : !y ? x : y.s > x.s ? y : x;
+      w = p && p.w;
+    } else {
+      // Ab drei: erste Silbe vom ersten, je eine aus der Mitte, Ende vom letzten – kürzester Name zuerst
+      const order = ns.slice().sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
+      const syl = order.map(syllables);
+      if (syl.every(S => S.length)) {
+        w = order.slice(0, -1).map((n, k) => n.slice(0, syl[k][0][2])).join('');
+        const last = order.at(-1), S = syl.at(-1);
+        w += last.slice(S.length > 1 ? S[S.length - 2][0] : 0);
+        if (BLEND_BAD.test(w)) w = null;
+      }
+    }
+    const res = w ? cap(w) : null;
+    cache.set(key, res);
+    return res;
+  };
+})();
+// Einzeilige Schrift verkleinern, bis der Name ganz hineinpasst (statt „RONN…“)
+function fitText(el) {
+  el.style.fontSize = '';
+  const need = el.scrollWidth, have = el.clientWidth;
+  if (have && need > have) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * have / need * 0.96).toFixed(2) + 'px';
+}
+const tieBlend = g => blendName(g.map(i => state.players[i].name));
+
 function hashStr(s) { let h = 7; for (let k = 0; k < s.length; k++) h = (h * 31 + s.charCodeAt(k)) % 9973; return h; }
 
 const LIQ = (() => {
@@ -2963,7 +3092,7 @@ function drawPie(now) {
       const order = m.concat(R.g.filter(i => !m.includes(i)));
       const colors = order.map(i => state.players[i].color);
       const G = { m, s, e, key, ...offset((s + e) / 2, pop, kick, shake), fill: d.fill, edge: d.edge, colors,
-        seed: hashStr(key), op: 1, active: m.includes(activeIdx),
+        blend: tieBlend(R.g), seed: hashStr(key), op: 1, active: m.includes(activeIdx),
         alpha: anim ? clamp((now - liqSeen.get(key)) / 450, 0, 1) : 1,
         tc: colors.slice(0, m.length).reduce((c, x, k) => mixHex(c, x, 1 / (k + 1))) };
       segs.push(G);
@@ -3020,11 +3149,26 @@ function drawPie(now) {
       setAttr(E.fill, 'd', ''); setAttr(E.shade, 'd', ''); setAttr(E.edge, 'd', '');
     }
 
-    const tp = polar(mid, textR);
-    let rot = mid;
-    const norm = ((mid % 360) + 360) % 360;
-    if (norm > 90 && norm < 270) rot += 180;
-    const ps = 1 + (anim ? a.pulse * 0.3 : 0);
+    // Gleichstand mit Mischname: ein gemeinsamer Text mitten im (verschmolzenen) Stück, eigene Namen am Rand
+    const blend = S && S.blend;
+    const tMid = blend ? (S.s + S.e) / 2 : mid;
+    const upright = m => { const q = ((m % 360) + 360) % 360; return q > 90 && q < 270 ? { rot: m + 180, flip: true } : { rot: m, flip: false }; };
+    const { rot, flip } = upright(tMid);
+    setAttr(E.tg, 'display', blend && S.m[0] !== i ? 'none' : 'inline');
+    setAttr(E.rim, 'display', blend ? 'inline' : 'none');
+    let tR = textR;
+    if (blend) {
+      const rimR = R_OUT - 5 - E.nf * 0.45, rp = polar(mid, rimR);
+      setAttr(E.rim, 'transform', `translate(${rp.x.toFixed(2)},${rp.y.toFixed(2)}) rotate(${upright(mid).rot.toFixed(2)})`);
+      if (flip) tR -= Math.max(0, textR + E.medalR - (rimR - E.nf * 0.5));   // Medaille zeigt nach außen → Platz für den Randnamen
+    }
+    const label = blend ? S.blend.toUpperCase() : E.own;
+    if (E.name.textContent !== label) E.name.textContent = label;
+    // Schriftgröße: verschmolzen gern größer, aber nie breiter als das Stück
+    const room = blend ? 2 * tR * Math.sin(Math.min(S.e - S.s, 150) * Math.PI / 360) * 0.92 : 0;
+    setAttr(E.name, 'font-size', blend ? Math.min(E.nf * 1.2, room / (label.length * 0.86)).toFixed(2) : String(E.nf));
+    const tp = polar(tMid, tR);
+    const ps = 1 + (anim ? (blend ? Math.max(...S.m.map(k => pieAnim[k].pulse)) : a.pulse) * 0.3 : 0);
     setAttr(E.tg, 'transform', `translate(${tp.x.toFixed(2)},${tp.y.toFixed(2)}) rotate(${rot.toFixed(2)})` + (ps !== 1 ? ` scale(${ps.toFixed(3)})` : ''));
     const shown = String(Math.round(num));
     if (E.score.textContent !== shown) E.score.textContent = shown;
@@ -3345,30 +3489,40 @@ function drawBarMerge(pos) {
   const rows = VIEW.mode === 'bars', n = state.players.length;
   const tr = host ? trackBox() : null;
   const runs = tr ? tieRuns(i => pos[i], n, false).filter(R => R.m.length > 1) : [];
-  const keep = new Set(), inMerge = new Set();
+  const keep = new Set(), inMerge = new Map();   // Spieler → hat Mischname
   let changed = false;
   for (const R of runs) {
     const m = R.m, key = VIEW.mode + ':' + m.join(',');
     keep.add(key);
-    m.forEach(i => inMerge.add(i));
     let M = barMerge.get(key);
     if (!M) {
       const el = document.createElement('div');
       el.className = 'bm' + (rows ? '' : ' col');
       el.innerHTML = '<div class="bm-fill"><canvas></canvas></div>';
+      const blend = tieBlend(R.g);
+      let lab = null;
+      if (blend) {   // Mischname: Zeilen → groß im Balken, Säulen → unter dem gemeinsamen Balken
+        lab = document.createElement('span');
+        lab.className = 'bm-name' + (rows ? '' : ' col');
+        lab.textContent = blend;
+        if (rows) el.appendChild(lab); else host.appendChild(lab);
+      }
       const cv = el.querySelector('canvas');
-      M = { el, fillEl: el.firstChild, cv, ctx: cv.getContext('2d'), m, seed: hashStr(key), colors: m.map(i => state.players[i].color) };
+      M = { el, lab, fillEl: el.firstChild, cv, ctx: cv.getContext('2d'), m, seed: hashStr(key), colors: m.map(i => state.players[i].color) };
       const mix = M.colors.reduce((c, x, k) => mixHex(c, x, 1 / (k + 1)));
       el.style.setProperty('--ct', rgba(mix, 0.18));
       host.prepend(el);
       barMerge.set(key, M);
     }
+    m.forEach(i => inMerge.set(i, !!M.lab));
     changed = true;
     const k = m.length, p0 = pos[m[0]], { slot, off } = barGeo;
     const g = rows ? { l: tr.l, t: off + p0 * slot + tr.t, w: tr.w, h: (k - 1) * slot + tr.h }
                    : { l: off + p0 * slot + tr.l, t: tr.t, w: (k - 1) * slot + tr.w, h: tr.h };
     const css = `left:${g.l.toFixed(1)}px;top:${g.t.toFixed(1)}px;width:${g.w.toFixed(1)}px;height:${g.h.toFixed(1)}px`;
-    if (M.css !== css) { M.css = css; M.w = g.w; M.h = g.h; Object.assign(M.el.style, { left: g.l.toFixed(1) + 'px', top: g.t.toFixed(1) + 'px', width: g.w.toFixed(1) + 'px', height: g.h.toFixed(1) + 'px' }); }
+    if (M.css !== css) { M.css = css; M.w = g.w; M.h = g.h; Object.assign(M.el.style, { left: g.l.toFixed(1) + 'px', top: g.t.toFixed(1) + 'px', width: g.w.toFixed(1) + 'px', height: g.h.toFixed(1) + 'px' });
+      if (M.lab && !rows) Object.assign(M.lab.style, { left: (off + p0 * slot).toFixed(1) + 'px', width: (k * slot).toFixed(1) + 'px' });
+      if (M.lab) fitText(M.lab); }
     const fv = m.reduce((t, i) => t + (ANIM.on && pieAnim[i] ? pieAnim[i].fill : state.players[i].score), 0) / k;
     const f = (clamp(fv / MAX_SCORE(), 0, 1) * 100).toFixed(2) + '%';
     if (M.f !== f) { M.f = f; M.fillEl.style.setProperty('--f', f); }
@@ -3379,11 +3533,14 @@ function drawBarMerge(pos) {
     if (keep.has(key)) return;
     barMerge.delete(key);
     M.el.classList.add('out');
+    if (M.lab && M.lab.parentNode !== M.el) M.lab.remove();
     setTimeout(() => M.el.remove(), 400);
   });
   barEls.forEach((B, i) => {
     const mg = inMerge.has(i);
     if (B.mg !== mg) { B.mg = mg; B.el.classList.toggle('merged', mg); }
+    const bl = !!inMerge.get(i);
+    if (B.bl !== bl) { B.bl = bl; B.el.classList.toggle('blend', bl); }
   });
   if (changed) LIQ.barsChanged();
 }
@@ -4380,9 +4537,11 @@ function openSiegerehrung() {
     slot.className = `podium-slot slot-${type}`;
     if (!ps.length) { wrap.appendChild(slot); return; }   // leerer Platzhalter → Gold bleibt mittig
     slot.style.setProperty('--d', delay[type] + 's');
+    const blend = ps.length > 1 && ps[0].score > 0 ? blendName(ps.map(p => p.name)) : null;   // Gleichstand → Mischname
     slot.innerHTML = `
       ${type === 'gold' ? '<div class="podium-rays"></div>' : ''}
-      ${ps.map(p => `<div class="podium-name" style="color:${p.color}">${esc(p.name)}</div>`).join('')}
+      ${blend ? `<div class="podium-name podium-blend" style="--g:${ps.map(p => p.color).join(',')}">${esc(blend)}</div>` : ''}
+      ${ps.map(p => `<div class="podium-name${blend ? ' small' : ''}" style="color:${p.color}">${esc(p.name)}</div>`).join('')}
       <div class="podium-score">${ps[0].score} Pkt</div>
       <div class="podium-medal">${medalEmoji[type]}</div>
       <div class="podium-block ${type}">${medalLabel[type]}</div>`;
@@ -4391,6 +4550,7 @@ function openSiegerehrung() {
   });
 
   openModal('sieger-modal');
+  wrap.querySelectorAll('.podium-blend').forEach(fitText);
   // Konfetti in der Siegerfarbe (bei geteiltem Sieg in allen Siegerfarben)
   const winners = awarded.filter(a => a.medal === 'gold');
   if (winners.length) launchConfetti(winners.map(w => w.color), ANIM.on ? 'cannons' : 'rain');
